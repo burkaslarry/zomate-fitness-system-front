@@ -4,6 +4,7 @@
  * [F003][S003]
  * Feature: Coach Dashboard
  * Step: Schedule bottom sheet — date, dropdown start time (15-min), duration, occupied list
+ * Logic: 「其他事項」mode also supports 全天 + 結束日期（跨日）
  */
 
 import CoachBottomSheet from "./coach-bottom-sheet";
@@ -14,12 +15,14 @@ import {
   type CoachSlotDuration,
   type CoachStartMinute,
   type HourRange,
+  COACH_START_HOURS,
+  COACH_START_MINUTES,
   durationAllowedForCredits,
   formatHourMinute,
   slotWouldConflict,
   startSlotDecimal
 } from "../lib/coach-schedule-duration";
-import { isPastDay, todayDateKey } from "../lib/coach-schedule-dates";
+import { compareDateKeys, isPastDay, todayDateKey } from "../lib/coach-schedule-dates";
 
 type DayCourse = {
   id: number;
@@ -50,6 +53,15 @@ type Props = {
   /** Re-open student / 其他事項 picker. */
   onChangeSelection?: () => void;
   maxLessonCredits?: number;
+  /** [F003][S003] Enable 全天 / 結束日期 for private「其他事項」blocks. */
+  personalRangeMode?: boolean;
+  allDay?: boolean;
+  onAllDayChange?: (value: boolean) => void;
+  endDay?: string;
+  onEndDayChange?: (day: string) => void;
+  endHour?: number;
+  endMinute?: CoachStartMinute;
+  onEndTimeChange?: (hour: number, minute: CoachStartMinute) => void;
 };
 
 function formatCourseLine(c: DayCourse): string {
@@ -84,19 +96,55 @@ export default function CoachScheduleBottomSheet({
   onDurationChange,
   onConfirm,
   onChangeSelection,
-  maxLessonCredits
+  maxLessonCredits,
+  personalRangeMode = false,
+  allDay = false,
+  onAllDayChange,
+  endDay,
+  onEndDayChange,
+  endHour = 10,
+  endMinute = 0,
+  onEndTimeChange
 }: Props) {
+  const resolvedEndDay = endDay && endDay >= selectedDay ? endDay : selectedDay;
+  const crossDay = personalRangeMode && compareDateKeys(resolvedEndDay, selectedDay) > 0;
   const startDecimal = startSlotDecimal(startHour, startMinute);
-  const endDecimal = startDecimal + durationHours;
+  const endDecimal = personalRangeMode && (allDay || crossDay)
+    ? startSlotDecimal(endHour, endMinute)
+    : startDecimal + durationHours;
+
+  const sameDayTimedConflict =
+    !personalRangeMode || (!allDay && !crossDay)
+      ? slotWouldConflict(occupiedRanges, startDecimal, durationHours)
+      : false;
+  const crossDayTimeInvalid =
+    personalRangeMode &&
+    !allDay &&
+    crossDay &&
+    compareDateKeys(resolvedEndDay, selectedDay) === 0 &&
+    endDecimal <= startDecimal;
+  const rangeEndBeforeStart =
+    personalRangeMode && compareDateKeys(resolvedEndDay, selectedDay) < 0;
   const conflict =
-    slotWouldConflict(occupiedRanges, startDecimal, durationHours) ||
-    (maxLessonCredits != null && !durationAllowedForCredits(maxLessonCredits, durationHours));
+    sameDayTimedConflict ||
+    crossDayTimeInvalid ||
+    rangeEndBeforeStart ||
+    (maxLessonCredits != null &&
+      !personalRangeMode &&
+      !durationAllowedForCredits(maxLessonCredits, durationHours));
+
+  const confirmDisabled =
+    scheduling ||
+    conflict ||
+    isPastDay(selectedDay) ||
+    selectedDay < minDate ||
+    (personalRangeMode && isPastDay(resolvedEndDay));
 
   return (
     <CoachBottomSheet
       open={open}
       onClose={onClose}
-      title="揀時段排程"
+      title={personalRangeMode ? "加入其他事項" : "揀時段排程"}
       ariaLabelledBy="coach-schedule-sheet-title"
       heightClass="h-[min(88vh,720px)] max-h-[88vh]"
     >
@@ -120,52 +168,183 @@ export default function CoachScheduleBottomSheet({
             </div>
           </div>
 
+          {personalRangeMode ? (
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-ink/10 bg-canvas px-3 py-2.5">
+              <span className="text-sm font-medium text-ink">全天</span>
+              <input
+                type="checkbox"
+                className="h-5 w-5 accent-primary"
+                checked={allDay}
+                onChange={(e) => onAllDayChange?.(e.target.checked)}
+                aria-label="全天"
+              />
+            </label>
+          ) : null}
+
           <div>
-            <p className="mb-1 text-xs font-medium text-ink/70">日期</p>
+            <p className="mb-1 text-xs font-medium text-ink/70">
+              {personalRangeMode ? "開始日期" : "日期"}
+            </p>
             <CoachDateStepper
               value={selectedDay}
-              onChange={onDayChange}
+              onChange={(day) => {
+                onDayChange(day);
+                if (personalRangeMode && resolvedEndDay < day) {
+                  onEndDayChange?.(day);
+                }
+              }}
               minDate={minDate}
             />
-            <p className="mt-1.5 text-[11px] text-ink/55">教練首次排堂可選今日未完結時段，排堂後可於當日簽到。</p>
+            {!personalRangeMode ? (
+              <p className="mt-1.5 text-[11px] text-ink/55">
+                教練首次排堂可選今日未完結時段，排堂後可於當日簽到。
+              </p>
+            ) : null}
           </div>
 
-          <CoachStartTimeSelect
-            startHour={startHour}
-            startMinute={startMinute}
-            durationHours={durationHours}
-            occupiedRanges={occupiedRanges}
-            onChange={onStartTimeChange}
-          />
-
-          <div className="rounded-xl border border-ink/10 bg-canvas p-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="min-w-[4.5rem]">
-                <p className="text-[10px] font-medium uppercase tracking-wide text-ink/50">開始</p>
-                <p className="text-base font-semibold tabular-nums text-black">
-                  {formatHourMinute(startDecimal)}
-                </p>
-              </div>
-              <span className="text-lg text-ink/25" aria-hidden>
-                →
-              </span>
-              <div className="min-w-[4.5rem]">
-                <p className="text-[10px] font-medium uppercase tracking-wide text-ink/50">結束</p>
-                <p className="text-base font-semibold tabular-nums text-black">
-                  {formatHourMinute(endDecimal)}
-                </p>
-              </div>
-              <div className="min-w-[6.5rem] flex-1">
-                <CoachSlotDurationSelect
-                  startHour={startDecimal}
-                  durationHours={durationHours}
-                  occupiedRanges={occupiedRanges}
-                  onChange={onDurationChange}
-                  maxLessonCredits={maxLessonCredits}
-                />
-              </div>
+          {personalRangeMode ? (
+            <div>
+              <p className="mb-1 text-xs font-medium text-ink/70">結束日期</p>
+              <CoachDateStepper
+                value={resolvedEndDay}
+                onChange={(day) => onEndDayChange?.(day < selectedDay ? selectedDay : day)}
+                minDate={selectedDay}
+              />
+              <p className="mt-1.5 text-[11px] text-ink/55">
+                結束日期可同日或跨日；跨日會在月曆顯示連續色條。
+              </p>
             </div>
-          </div>
+          ) : null}
+
+          {!allDay ? (
+            <>
+              {personalRangeMode && crossDay ? (
+                <div className="space-y-3 rounded-xl border border-ink/10 bg-canvas p-3">
+                  <div>
+                    <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-ink/50">
+                      開始時間
+                    </p>
+                    <div className="flex gap-2">
+                      <select
+                        aria-label="開始時"
+                        className="min-h-11 flex-1 rounded-lg border border-ink/15 bg-white px-2 text-sm"
+                        value={startHour}
+                        onChange={(e) =>
+                          onStartTimeChange(Number(e.target.value), startMinute)
+                        }
+                      >
+                        {COACH_START_HOURS.map((h) => (
+                          <option key={h} value={h}>
+                            {String(h).padStart(2, "0")} 時
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="開始分"
+                        className="min-h-11 flex-1 rounded-lg border border-ink/15 bg-white px-2 text-sm"
+                        value={startMinute}
+                        onChange={(e) =>
+                          onStartTimeChange(startHour, Number(e.target.value) as CoachStartMinute)
+                        }
+                      >
+                        {COACH_START_MINUTES.map((m) => (
+                          <option key={m} value={m}>
+                            {String(m).padStart(2, "0")} 分
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-ink/50">
+                      結束時間
+                    </p>
+                    <div className="flex gap-2">
+                      <select
+                        aria-label="結束時"
+                        className="min-h-11 flex-1 rounded-lg border border-ink/15 bg-white px-2 text-sm"
+                        value={endHour}
+                        onChange={(e) =>
+                          onEndTimeChange?.(Number(e.target.value), endMinute)
+                        }
+                      >
+                        {COACH_START_HOURS.map((h) => (
+                          <option key={h} value={h}>
+                            {String(h).padStart(2, "0")} 時
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="結束分"
+                        className="min-h-11 flex-1 rounded-lg border border-ink/15 bg-white px-2 text-sm"
+                        value={endMinute}
+                        onChange={(e) =>
+                          onEndTimeChange?.(
+                            endHour,
+                            Number(e.target.value) as CoachStartMinute
+                          )
+                        }
+                      >
+                        {COACH_START_MINUTES.map((m) => (
+                          <option key={m} value={m}>
+                            {String(m).padStart(2, "0")} 分
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <CoachStartTimeSelect
+                    startHour={startHour}
+                    startMinute={startMinute}
+                    durationHours={durationHours}
+                    occupiedRanges={occupiedRanges}
+                    onChange={onStartTimeChange}
+                  />
+
+                  <div className="rounded-xl border border-ink/10 bg-canvas p-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="min-w-[4.5rem]">
+                        <p className="text-[10px] font-medium uppercase tracking-wide text-ink/50">
+                          開始
+                        </p>
+                        <p className="text-base font-semibold tabular-nums text-black">
+                          {formatHourMinute(startDecimal)}
+                        </p>
+                      </div>
+                      <span className="text-lg text-ink/25" aria-hidden>
+                        →
+                      </span>
+                      <div className="min-w-[4.5rem]">
+                        <p className="text-[10px] font-medium uppercase tracking-wide text-ink/50">
+                          結束
+                        </p>
+                        <p className="text-base font-semibold tabular-nums text-black">
+                          {formatHourMinute(endDecimal)}
+                        </p>
+                      </div>
+                      <div className="min-w-[6.5rem] flex-1">
+                        <CoachSlotDurationSelect
+                          startHour={startDecimal}
+                          durationHours={durationHours}
+                          occupiedRanges={occupiedRanges}
+                          onChange={onDurationChange}
+                          maxLessonCredits={personalRangeMode ? undefined : maxLessonCredits}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+            <p className="rounded-xl border border-ink/10 bg-canvas px-3 py-2 text-xs text-ink/65">
+              全天事項：{selectedDay}
+              {crossDay ? ` → ${resolvedEndDay}` : ""}
+            </p>
+          )}
 
           {dayCourses.length > 0 ? (
             <div>
@@ -189,7 +368,7 @@ export default function CoachScheduleBottomSheet({
         <div className="shrink-0 border-t border-ink/10 bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
-            disabled={scheduling || conflict || isPastDay(selectedDay) || selectedDay < minDate}
+            disabled={confirmDisabled}
             onClick={onConfirm}
             className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-black disabled:opacity-50"
           >

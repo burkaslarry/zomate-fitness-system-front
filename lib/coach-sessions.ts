@@ -29,6 +29,11 @@ export type CoachSessionRow = {
   /** Immutable generated lesson date used by one-session cancel/reschedule APIs. */
   original_session_date?: string | null;
   session_override?: "rescheduled" | null;
+  /** [F003][S003] Personal-block / 跨日 metadata (lessons leave these unset). */
+  all_day?: boolean;
+  end_date?: string | null;
+  span_start_date?: string | null;
+  personal_block_id?: number | null;
 };
 
 export type CoachDayCourse = {

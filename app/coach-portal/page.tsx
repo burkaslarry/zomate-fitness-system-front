@@ -37,6 +37,7 @@ import {
   type CoachSessionRow,
   sessionsToDayCourses
 } from "../../lib/coach-sessions";
+import { personalBlockToSessionRows } from "../../lib/coach-personal-blocks";
 import { alertApiError, api, apiAssetUrl, downloadBlobFile, formatApiError } from "../../lib/api";
 import { getAuthSession } from "../../lib/auth";
 import { formatHktDateTime } from "../../lib/format-hkt";
@@ -240,6 +241,11 @@ export default function CoachDashboardPage() {
   const [scheduleCategoryId, setScheduleCategoryId] = useState<number | null>(null);
   /** [F003][S003] FAB「其他事項」— private calendar block, no student enrollment. */
   const [personalBlockMode, setPersonalBlockMode] = useState(false);
+  /** [F003][S003] 「其他事項」全天 / 跨日結束日期與結束時間. */
+  const [personalAllDay, setPersonalAllDay] = useState(false);
+  const [personalEndDay, setPersonalEndDay] = useState(todayKey);
+  const [personalEndHour, setPersonalEndHour] = useState(10);
+  const [personalEndMinute, setPersonalEndMinute] = useState<CoachStartMinute>(0);
   /** [F003][S003] FAB「新增學生試堂」— new student name + phone + optional note. */
   const [trialDraft, setTrialDraft] = useState<{ name: string; phone: string; notes: string } | null>(null);
   const [pickBusy, setPickBusy] = useState(false);
@@ -335,32 +341,21 @@ export default function CoachDashboardPage() {
           student_phone?: string | null;
           start_at: string;
           end_at: string;
+          all_day?: boolean;
         }>;
-        return (blocks ?? []).map((b): CoachSessionRow => {
-          const start = new Date(b.start_at);
-          const end = new Date(b.end_at);
-          const pad = (n: number) => String(n).padStart(2, "0");
-          const y = start.getFullYear();
-          const m = pad(start.getMonth() + 1);
-          const d = pad(start.getDate());
-          const isTrial = b.kind === "trial";
-          return {
-            enrollment_id: -b.id,
-            student_id: 0,
-            student_name: isTrial ? b.title : "其他事項",
-            student_phone: b.student_phone ?? "",
-            category_id: null,
-            category_name: isTrial ? "試堂" : "其他事項",
-            session_date: `${y}-${m}-${d}`,
-            start_time: `${pad(start.getHours())}:${pad(start.getMinutes())}`,
-            end_time: `${pad(end.getHours())}:${pad(end.getMinutes())}`,
-            branch_name: "",
-            checkin_pin: "",
-            coach_time_confirmed: true,
-            attendance_status: isTrial ? "試堂" : "personal",
-            course_title: isTrial ? b.notes || "新學生試堂" : b.title || "其他事項"
-          };
-        });
+        // [F003][S003] Expand 跨日 blocks onto every overlapped day for calendar grids.
+        const expanded = (blocks ?? []).flatMap((b) => personalBlockToSessionRows(b));
+        if (params.day) {
+          return expanded.filter((s) => s.session_date === params.day);
+        }
+        if (params.fromDate || params.toDate) {
+          return expanded.filter((s) => {
+            if (params.fromDate && s.session_date < params.fromDate) return false;
+            if (params.toDate && s.session_date > params.toDate) return false;
+            return true;
+          });
+        }
+        return expanded;
       } catch {
         return [];
       }
@@ -661,7 +656,12 @@ export default function CoachDashboardPage() {
     setScheduleCategoryId(null);
     setScheduleStudentId(null);
     setStudentPickerOpen(false);
-    if (selectedDay < bookingMinDateKey()) setSelectedDay(bookingMinDateKey());
+    const day = selectedDay < bookingMinDateKey() ? bookingMinDateKey() : selectedDay;
+    if (selectedDay < bookingMinDateKey()) setSelectedDay(day);
+    setPersonalEndDay(day);
+    setPersonalAllDay(false);
+    setPersonalEndHour(10);
+    setPersonalEndMinute(0);
     setStartHour(9);
     setStartMinute(0);
     setDurationHours(1);
@@ -714,28 +714,45 @@ export default function CoachDashboardPage() {
       setStatus("首次排堂可選今日或未來日期。");
       return;
     }
+    const personalCrossDay =
+      personalBlockMode && personalEndDay > selectedDay;
+    const skipSameDayCeiling = personalBlockMode && (personalAllDay || personalCrossDay);
     if (
+      !skipSameDayCeiling &&
       slotWouldConflict([], startSlotDecimal(startHour, startMinute), durationHours)
     ) {
       setStatus("排程不可超過當日 24:00，請另選。");
+      return;
+    }
+    if (personalBlockMode && personalEndDay < selectedDay) {
+      setStatus("結束日期不可早於開始日期。");
       return;
     }
     setScheduling(true);
     setStatus("");
     try {
       if (personalBlockMode) {
+        const endDay = personalEndDay >= selectedDay ? personalEndDay : selectedDay;
+        const crossDay = endDay > selectedDay;
         await api.coachCreatePersonalBlock({
           day: selectedDay,
-          start_hour: startHour,
-          start_minute: startMinute,
-          duration_hours: durationHours,
+          end_day: endDay !== selectedDay || personalAllDay ? endDay : undefined,
+          all_day: personalAllDay || undefined,
+          start_hour: personalAllDay ? 0 : startHour,
+          start_minute: personalAllDay ? 0 : startMinute,
+          duration_hours: personalAllDay || crossDay ? null : durationHours,
+          end_hour: personalAllDay ? undefined : crossDay ? personalEndHour : undefined,
+          end_minute: personalAllDay ? undefined : crossDay ? personalEndMinute : undefined,
           title: "其他事項",
           coach_id: coach.id
         });
         setPersonalBlockMode(false);
+        setPersonalAllDay(false);
         setScheduleSheetOpen(false);
         await reloadAll(coach.id);
-        setStatus("已加入其他事項到日曆。");
+        setStatus(
+          personalAllDay || crossDay ? "已加入跨日／全天其他事項到日曆。" : "已加入其他事項到日曆。"
+        );
         return;
       }
       if (trialDraft) {
@@ -1183,7 +1200,7 @@ export default function CoachDashboardPage() {
             trialDraft
               ? trialDraft.notes || "新學生試堂"
               : personalBlockMode
-                ? "私人日曆標記"
+                ? "私人日曆標記（可跨日）"
                 : selectedPending?.course_title || ""
           }
           selectedDay={selectedDay}
@@ -1198,10 +1215,14 @@ export default function CoachDashboardPage() {
           onClose={() => {
             setScheduleSheetOpen(false);
             setPersonalBlockMode(false);
+            setPersonalAllDay(false);
             setTrialDraft(null);
             setScheduleCategoryId(null);
           }}
-          onDayChange={setSelectedDay}
+          onDayChange={(day) => {
+            setSelectedDay(day);
+            if (personalBlockMode && personalEndDay < day) setPersonalEndDay(day);
+          }}
           onStartTimeChange={(h, m) => {
             setStartHour(h);
             setStartMinute(m);
@@ -1212,6 +1233,17 @@ export default function CoachDashboardPage() {
           maxLessonCredits={
             scheduleSheetStudent?.lesson_credits_available ?? scheduleSheetStudent?.lesson_balance
           }
+          personalRangeMode={personalBlockMode}
+          allDay={personalAllDay}
+          onAllDayChange={setPersonalAllDay}
+          endDay={personalEndDay}
+          onEndDayChange={setPersonalEndDay}
+          endHour={personalEndHour}
+          endMinute={personalEndMinute}
+          onEndTimeChange={(h, m) => {
+            setPersonalEndHour(h);
+            setPersonalEndMinute(m);
+          }}
         />
       ) : null}
 
