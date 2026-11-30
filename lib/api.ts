@@ -886,6 +886,8 @@ export const api = {
     studentId: number,
     payload: {
       course_category_id: number;
+      /** [F004][S002] Responsible coach for legacy PIN shell / coach WhatsApp. */
+      coach_id: number;
       total_lessons: number;
       total_installments?: number;
       lessons_already_taken?: number;

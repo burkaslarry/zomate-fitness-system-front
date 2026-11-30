@@ -7,7 +7,7 @@
  * Logic: Tabs without legacy 帳戶 PIN; receipt upload modal + post-upload success WhatsApp popup.
  */
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import BackendShell from "../../../../components/backend-shell";
@@ -140,6 +140,8 @@ export default function AdminStudentDetailPage() {
   const [toast, setToast] = useState("");
   const [categories, setCategories] = useState<CatRow[]>([]);
   const [catId, setCatId] = useState<number | "">("");
+  /** [F004][S002] Legacy category ledger — shell course + WA use this coach. */
+  const [categoryCoachId, setCategoryCoachId] = useState<number | "">("");
   /** String while editing so mobile can clear digits (e.g. delete "1" then type "30"). */
   const [lessonsText, setLessonsText] = useState("10");
   const [priorLessonsText, setPriorLessonsText] = useState("0");
@@ -473,6 +475,28 @@ export default function AdminStudentDetailPage() {
       .catch(alertApiError);
   }, []);
 
+  const categoryCoachOptions = useMemo(() => {
+    const active = coaches.filter((c) => c.active !== false);
+    if (catId === "") return active;
+    const cid = Number(catId);
+    const skilled = active.filter((c) => (c.skill_category_ids ?? []).includes(cid));
+    return skilled.length > 0 ? skilled : active;
+  }, [coaches, catId]);
+
+  useEffect(() => {
+    const onboardId = data?.profile.onboarding_coach_id;
+    if (onboardId && categoryCoachOptions.some((c) => c.id === onboardId)) {
+      setCategoryCoachId((prev) => (prev === "" ? onboardId : prev));
+    }
+  }, [data?.profile.onboarding_coach_id, categoryCoachOptions]);
+
+  useEffect(() => {
+    if (categoryCoachId === "") return;
+    if (!categoryCoachOptions.some((c) => c.id === categoryCoachId)) {
+      setCategoryCoachId("");
+    }
+  }, [categoryCoachId, categoryCoachOptions]);
+
   useEffect(() => {
     if (!isAdmin) return;
     void api.publicCoaches().then((rows) => setCoaches(Array.isArray(rows) ? (rows as CoachDto[]) : [])).catch(() => {});
@@ -530,6 +554,10 @@ export default function AdminStudentDetailPage() {
       alertApiError(new Error("請選擇課程種類"));
       return;
     }
+    if (categoryCoachId === "") {
+      alertApiError(new Error("請選擇負責教練"));
+      return;
+    }
     const lessons = Number(lessonsText);
     if (!Number.isInteger(lessons) || lessons < 1) {
       alertApiError(new Error("總堂數必須至少為 1"));
@@ -560,6 +588,7 @@ export default function AdminStudentDetailPage() {
     try {
       const res = (await api.upsertStudentCategoryEnrollment(data.profile.id, {
         course_category_id: Number(catId),
+        coach_id: Number(categoryCoachId),
         total_lessons: lessons,
         total_installments: installments,
         lessons_already_taken: priorLessons,
@@ -1467,7 +1496,7 @@ export default function AdminStudentDetailPage() {
                   選擇種類及總堂數；如該種類已存在會調整堂數差額。會建立分期計劃（期數可自由填寫，不可多於總堂數）。
                   匯入舊 package 時，請填「以上堂數」，系統會從餘堂扣減。
                 </p>
-                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-6">
                   <label className="block text-xs text-ink/55">
                     課程種類
                     <select
@@ -1482,6 +1511,28 @@ export default function AdminStudentDetailPage() {
                         </option>
                       ))}
                     </select>
+                  </label>
+                  <label className="block text-xs text-ink/55">
+                    負責教練
+                    <select
+                      className="mt-1 w-full rounded-lg border border-ink/15 bg-surface px-2 py-2 text-sm text-ink"
+                      value={categoryCoachId === "" ? "" : String(categoryCoachId)}
+                      onChange={(e) =>
+                        setCategoryCoachId(e.target.value ? Number(e.target.value) : "")
+                      }
+                      disabled={categoryCoachOptions.length === 0}
+                    >
+                      <option value="">—</option>
+                      {categoryCoachOptions.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.full_name}
+                          {c.branch_name ? ` · ${c.branch_name}` : ""}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="mt-1 block text-[11px] text-ink/45">
+                      預設跟登記教練；PIN／WhatsApp 用此教練。
+                    </span>
                   </label>
                   <label className="block text-xs text-ink/55">
                     總堂數
@@ -1559,7 +1610,9 @@ export default function AdminStudentDetailPage() {
                   <div className="flex items-end">
                     <button
                       type="button"
-                      disabled={saving || categorySaveBlockedForPartnerPhone}
+                      disabled={
+                        saving || categorySaveBlockedForPartnerPhone || categoryCoachId === ""
+                      }
                       onClick={() => void onSaveCategoryEnrollment()}
                       className="w-full rounded-lg bg-primary/90 py-2 text-sm font-medium text-black disabled:opacity-50"
                     >
