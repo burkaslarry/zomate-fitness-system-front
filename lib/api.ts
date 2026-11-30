@@ -1045,9 +1045,13 @@ export const api = {
   },
   coachCreatePersonalBlock: (payload: {
     day: string;
-    start_hour: number;
+    start_hour?: number;
     start_minute?: number;
-    duration_hours: number;
+    duration_hours?: number | null;
+    end_day?: string;
+    end_hour?: number;
+    end_minute?: number;
+    all_day?: boolean;
     title?: string;
     notes?: string;
     kind?: "personal" | "trial";
