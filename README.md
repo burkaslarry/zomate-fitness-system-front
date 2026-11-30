@@ -139,13 +139,13 @@ Student details show a blank signature canvas when the PNG is missing or unavail
 
 The coach portal shows an expanded, keyboard-accessible selected-day agenda before the month/week calendar. Selecting another day expands its matching sessions.
 
-教練首頁先顯示可展開／收起的當日課堂，再顯示月／週日曆；換日期後清單更新並展開。登入頁「如何登入？」亦已加入用戶指定的 Fung DEMO 帳戶提示。
+教練首頁先顯示可展開／收起的當日課堂，再顯示月／週日曆；換日期後清單更新並展開。
 
-### [F006][S002] Alice coach login help / Alice 教練登入提示
+### [F006][S002] Login page credentials / 登入頁帳密
 
-Owner-requested demo login help includes the Alice coach account. Account provisioning is a separate authenticated admin action; a visible help entry does not prove the account exists.
+The `/login` form keeps username and password **blank**. Demo or staff credentials must not be prefilled or printed on the login UI (coaches must not see Zoe or other accounts). Account provisioning remains an authenticated admin action.
 
-「如何登入？」按用戶要求加入 Alice 教練帳戶提示。教練帳戶是否已建立，須獨立核對管理頁；登入提示本身不會建立帳戶。
+登入頁帳號／密碼欄位保持空白，不會預填或顯示任何人的帳密（教練端不可見 Zoe 或其他帳戶）。開戶仍由已授權 Admin 處理。
 
 ### [F003][S004] Same-day staff booking / 職員即日排堂 (2026-10-23)
 Assigned coaches and authorized staff can arrange lesson times for students without a 72-hour advance minimum — first booking and one-lesson reschedule may use today or any upcoming unexpired slot (Hong Kong time). Past/ended slots, conflicting bookings and bulk rewrites of a confirmed series remain rejected. Cancellation / change of an existing lesson still requires at least 24 hours' notice. Today-only PIN, installment payment gates and duplicate attendance protection remain enforced.

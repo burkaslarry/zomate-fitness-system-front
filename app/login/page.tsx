@@ -2,9 +2,10 @@
 
 /**
  * [F006][S002]
- * Feature: Shared API client (Next.js to FastAPI)
- * Step: (see Logic)
+ * Feature: Auth / Login
+ * Step: Blank credential fields (no demo account prefill)
  * Logic: Staff login page; stores Bearer session in localStorage.
+ *        Never prefill or display another user's username/password on this page.
  */
 
 import { FormEvent, useEffect, useState } from "react";
@@ -30,8 +31,9 @@ export default function LoginPage() {
     }
   }, [router]);
 
-  const [username, setUsername] = useState("masterzoe");
-  const [password, setPassword] = useState("12345678");
+  // [F006][S002] Keep fields empty so coaches / staff never see another account's credentials.
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
