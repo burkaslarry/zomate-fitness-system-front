@@ -623,16 +623,25 @@ export default function CoachDashboardPage() {
   }, []);
 
   const handleSelectPendingRow = useCallback((row: PendingRow) => {
+    /**
+     * [F003][S003]
+     * Feature: Coach schedule picker
+     * Step: Keep calendar day when picking 待排期 / searched student
+     * Logic: Do not reset to today; only clamp past / before booking-min dates.
+     */
     setPersonalBlockMode(false);
     setScheduleCategoryId(null);
     setSelectedPending(row);
     setScheduleStudentId(row.student_id);
     setScheduleSheetOpen(false);
-    setSelectedDay(bookingMinDateKey());
+    // Preserve day chosen on the calendar (e.g. 4/12); search/pick must not jump back to today.
+    if (isPastDay(selectedDay) || selectedDay < bookingMinDateKey()) {
+      setSelectedDay(bookingMinDateKey());
+    }
     setStartHour(9);
     setStartMinute(0);
     setDurationHours(1);
-  }, []);
+  }, [selectedDay]);
 
   const handleFabClick = useCallback(() => {
     if (isPastDay(selectedDay)) {
