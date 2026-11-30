@@ -299,6 +299,7 @@ export type CategoryDuoMeta = {
   primary_student_id: number;
   primary_student_name: string;
   primary_student_hkid?: string | null;
+  primary_student_phone?: string | null;
   partner_student_id: number;
   partner_student_name: string;
   partner_student_hkid?: string | null;

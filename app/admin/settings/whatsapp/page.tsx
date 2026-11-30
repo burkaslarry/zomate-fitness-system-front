@@ -52,7 +52,7 @@ type WaAnalytics = {
 };
 
 const PLACEHOLDER_HINT =
-  "{{course_title}} {{student_name}} {{student_phone}} {{pin}} {{next_lesson_date}} {{lessons_attended}} {{lessons_remaining}} {{payment_status}} {{amount_paid}} {{total_amount}} {{amount_owing}} {{installment_notes}}";
+  "{{course_title}} {{student_name}} {{student_phone}} {{pin}} {{next_lesson_date}} {{lessons_attended}} {{lessons_remaining}} {{payment_status}} {{amount_paid}} {{total_amount}} {{amount_owing}} {{installment_notes}}（一對二時 student_name／student_phone 會列出兩位學生）";
 
 /** [F005][S003] Strip wamid from [api_accepted:…] but keep the sent message body. */
 function displayWhatsappLogMessage(raw: string): string {
