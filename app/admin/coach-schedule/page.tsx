@@ -5,7 +5,7 @@
  * Feature: Coach Session Management
  * Step: Admin 教練課堂排程 board
  * Logic: Google-style calendar (教練曆 parity) over GET /api/coach/sessions?all_coaches=true;
- *        multi-coach filter chips, overlapping lessons in lanes.
+ *        multi-coach filter chips (一教練一色), overlapping lessons in lanes.
  */
 
 import Link from "next/link";
@@ -16,7 +16,11 @@ import CoachScheduleCalendarNav, {
 } from "../../../components/coach-schedule-calendar-nav";
 import { alertApiError, api } from "../../../lib/api";
 import { getAuthSession } from "../../../lib/auth";
-import { type CoachSessionRow } from "../../../lib/coach-sessions";
+import {
+  coachEventSolidClass,
+  coachFilterChipClass,
+  type CoachSessionRow
+} from "../../../lib/coach-sessions";
 
 function monthOf(day: string): string {
   return day.slice(0, 7);
@@ -82,11 +86,20 @@ export default function AdminCoachSchedulePage() {
     if (allowed) void loadMonth();
   }, [allowed, loadMonth]);
 
-  // [F008][S007] One chip per coach; no selection = all coaches.
-  const coachNames = useMemo(() => {
-    const names = new Set<string>();
-    for (const s of sessions) names.add((s.coach_name || "未指派教練").trim());
-    return Array.from(names).sort((a, b) => a.localeCompare(b));
+  // [F008][S007] One chip per coach; no selection = all coaches. Colour key prefers coach_id.
+  const coachChips = useMemo(() => {
+    const map = new Map<string, { name: string; coachId: number | null }>();
+    for (const s of sessions) {
+      const name = (s.coach_name || "未指派教練").trim();
+      const existing = map.get(name);
+      const id = s.coach_id != null && s.coach_id > 0 ? s.coach_id : null;
+      if (!existing) {
+        map.set(name, { name, coachId: id });
+        continue;
+      }
+      if (existing.coachId == null && id != null) existing.coachId = id;
+    }
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [sessions]);
 
   const visibleSessions = useMemo(
@@ -198,7 +211,7 @@ export default function AdminCoachSchedulePage() {
 
         <section className="rounded-xl border border-ink/10 bg-surface p-3 shadow-sm sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink/45">揀教練（可多選）</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink/45">揀教練（可多選）· 一教練一色</p>
             <p className="text-xs text-ink/45">
               {loading ? "載入中…" : `${monthLabel(month)} · ${visibleSessions.length} 堂`}
             </p>
@@ -209,24 +222,21 @@ export default function AdminCoachSchedulePage() {
               onClick={() => setSelectedCoaches(new Set())}
               className={`rounded-full border px-2.5 py-1 text-xs transition ${
                 selectedCoaches.size === 0
-                  ? "border-primary bg-primary/15 font-medium text-black"
+                  ? "border-ink/40 bg-ink/90 font-semibold text-white"
                   : "border-ink/15 bg-canvas text-ink/70"
               }`}
             >
               全部教練
             </button>
-            {coachNames.map((name) => {
+            {coachChips.map(({ name, coachId }) => {
               const active = selectedCoaches.has(name);
               return (
                 <button
                   key={name}
                   type="button"
                   onClick={() => toggleCoach(name)}
-                  className={`rounded-full border px-2.5 py-1 text-xs transition ${
-                    active
-                      ? "border-primary bg-primary/15 font-medium text-black"
-                      : "border-ink/15 bg-canvas text-ink/70 hover:border-primary/30"
-                  }`}
+                  className={`rounded-full border px-2.5 py-1 text-xs transition ${coachFilterChipClass(coachId, name, active)}`}
+                  title={`${name} · 課堂同色顯示`}
                 >
                   {name}
                 </button>
@@ -271,14 +281,24 @@ export default function AdminCoachSchedulePage() {
                   </td>
                 </tr>
               ) : (
-                monthCoachSummary.map((row) => (
-                  <tr key={row.coach} className="border-b border-ink/[0.06] last:border-0">
-                    <td className="px-3 py-2 font-medium text-ink">{row.coach}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-ink/80">{row.total}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-emerald-700">{row.checkedIn}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-ink/70">{row.confirmed}</td>
-                  </tr>
-                ))
+                monthCoachSummary.map((row) => {
+                  const chip = coachChips.find((c) => c.name === row.coach);
+                  const swatch = coachEventSolidClass(chip?.coachId ?? null, row.coach);
+                  return (
+                    <tr key={row.coach} className="border-b border-ink/[0.06] last:border-0">
+                      <td className="px-3 py-2 font-medium text-ink">
+                        <span
+                          className={`mr-2 inline-block h-2.5 w-2.5 rounded-full border align-middle ${swatch}`}
+                          aria-hidden
+                        />
+                        {row.coach}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums text-ink/80">{row.total}</td>
+                      <td className="px-3 py-2 text-right tabular-nums text-emerald-700">{row.checkedIn}</td>
+                      <td className="px-3 py-2 text-right tabular-nums text-ink/70">{row.confirmed}</td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

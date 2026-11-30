@@ -164,6 +164,10 @@ Coach-approved initial slots may be today or tomorrow. Each next lesson must be 
 Day/week use compact hourly appointment blocks (~48px/hour, Google Calendar density) with overlap lanes; month shows every booked appointment. “今天” and period navigation share the same API and display full details on click.
 日／週時間格縮密（約每小時 48px，接近 Google Calendar），並排顯示撞時課堂；月曆列出每一堂；可切換今天、上一段／下一段及完整課堂詳情，已簽到會顯示鎖定。
 
+### [F008][S007] Admin coach colours / Master 一教練一色 (2026-11-30)
+On `/admin/coach-schedule`, filter chips and calendar blocks share a stable per-coach palette (`coachEventSolidClass` / `coachFilterChipClass`). Single-coach portal calendars still colour by student.
+Master「教練課堂排程」：上方教練名底色與該教練所有課堂色塊一致；教練 portal 單人日曆仍按學生分色。
+
 ### [F004][S002] Payment edit / 付款詳情編輯
 Admin: payment record → details → edit → save. Pending amounts, payment method, Hong Kong date and notes can be corrected (installments: amount/date/due date). Confirmed amounts are locked to preserve payment/PIN gates; metadata remains editable. Changes are audited and do not auto-confirm funds or send notifications.
 Admin：付款紀錄 → 詳情 → 編輯付款詳情 → 儲存修改。可改待確認金額、付款方式、香港日期及備註；分期記錄可改未付金額、日期及到期日。已確認金額鎖定以保護付款／PIN 狀態，其他資料仍可編輯。每次修改保留稽核紀錄，不會自動確認付款或發訊息。

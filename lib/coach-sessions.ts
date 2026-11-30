@@ -105,6 +105,62 @@ export const CALENDAR_CHIP_PALETTE = [
   "border-cyan-200/80 bg-cyan-50 text-cyan-950"
 ] as const;
 
+/**
+ * [F008][S007] Solid calendar block colours for Admin multi-coach board (一教練一色).
+ * Index 0 leans red so a coach can land on the familiar “red = this coach” look.
+ */
+export const COACH_EVENT_SOLID_PALETTE = [
+  "bg-rose-700 border-rose-700 text-white",
+  "bg-blue-700 border-blue-700 text-white",
+  "bg-emerald-700 border-emerald-700 text-white",
+  "bg-violet-700 border-violet-700 text-white",
+  "bg-amber-700 border-amber-700 text-white",
+  "bg-cyan-800 border-cyan-800 text-white",
+  "bg-orange-700 border-orange-700 text-white",
+  "bg-teal-700 border-teal-700 text-white"
+] as const;
+
+/** [F008][S007] Filter chip colours — same index as COACH_EVENT_SOLID_PALETTE. */
+export const COACH_FILTER_CHIP_PALETTE = [
+  { idle: "border-rose-400 bg-rose-100 text-rose-950", active: "border-rose-800 bg-rose-700 font-semibold text-white ring-2 ring-rose-300" },
+  { idle: "border-blue-400 bg-blue-100 text-blue-950", active: "border-blue-800 bg-blue-700 font-semibold text-white ring-2 ring-blue-300" },
+  { idle: "border-emerald-400 bg-emerald-100 text-emerald-950", active: "border-emerald-800 bg-emerald-700 font-semibold text-white ring-2 ring-emerald-300" },
+  { idle: "border-violet-400 bg-violet-100 text-violet-950", active: "border-violet-800 bg-violet-700 font-semibold text-white ring-2 ring-violet-300" },
+  { idle: "border-amber-400 bg-amber-100 text-amber-950", active: "border-amber-800 bg-amber-700 font-semibold text-white ring-2 ring-amber-300" },
+  { idle: "border-cyan-400 bg-cyan-100 text-cyan-950", active: "border-cyan-800 bg-cyan-800 font-semibold text-white ring-2 ring-cyan-300" },
+  { idle: "border-orange-400 bg-orange-100 text-orange-950", active: "border-orange-800 bg-orange-700 font-semibold text-white ring-2 ring-orange-300" },
+  { idle: "border-teal-400 bg-teal-100 text-teal-950", active: "border-teal-800 bg-teal-700 font-semibold text-white ring-2 ring-teal-300" }
+] as const;
+
+/** [F008][S007] Stable coach colour key — prefer id, else display name. */
+export function coachColorKey(coachId?: number | null, coachName?: string | null): string {
+  if (coachId != null && Number.isFinite(coachId) && coachId > 0) return `id:${coachId}`;
+  return `name:${(coachName || "未指派教練").trim()}`;
+}
+
+function coachPaletteIndex(key: string, length: number): number {
+  let h = 0;
+  for (let i = 0; i < key.length; i += 1) h = (Math.imul(31, h) + key.charCodeAt(i)) | 0;
+  return Math.abs(h) % length;
+}
+
+/** [F008][S007] Solid block class for a coach (calendar events). */
+export function coachEventSolidClass(coachId?: number | null, coachName?: string | null): string {
+  const i = coachPaletteIndex(coachColorKey(coachId, coachName), COACH_EVENT_SOLID_PALETTE.length);
+  return COACH_EVENT_SOLID_PALETTE[i] ?? COACH_EVENT_SOLID_PALETTE[0];
+}
+
+/** [F008][S007] Filter chip class — idle tint / active solid matching calendar blocks. */
+export function coachFilterChipClass(
+  coachId: number | null | undefined,
+  coachName: string,
+  active: boolean
+): string {
+  const i = coachPaletteIndex(coachColorKey(coachId, coachName), COACH_FILTER_CHIP_PALETTE.length);
+  const row = COACH_FILTER_CHIP_PALETTE[i] ?? COACH_FILTER_CHIP_PALETTE[0];
+  return active ? row.active : row.idle;
+}
+
 export function calendarChipClass(studentId: number, attendanceStatus?: string): string {
   // [F003][S003] 新學生試堂 always renders red so it stands apart from enrolled lessons.
   if (attendanceStatus === "試堂") return "border-red-300/80 bg-red-100 text-red-950";

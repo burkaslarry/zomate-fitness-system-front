@@ -8,7 +8,7 @@ import {
   multiDaySpanBarsForWeek,
   singleDayRowsForDate
 } from "../lib/coach-personal-blocks";
-import { type CoachSessionRow } from "../lib/coach-sessions";
+import { coachEventSolidClass, type CoachSessionRow } from "../lib/coach-sessions";
 
 export type CalendarMode = "day" | "three-day" | "week" | "month" | "agenda";
 type Props = {
@@ -36,11 +36,24 @@ function eventLanes(rows: CoachSessionRow[]) {
   }).map(item => ({ ...item, lanes: ends.length }));
 }
 
-/** [F008][S005] Stable solid appointment colours; 新學生試堂 is always red; 其他事項 slate. */
-function eventClass(studentId: number, attendanceStatus?: string): string {
-  if (attendanceStatus === "試堂") return "bg-red-600 border-red-600 text-white";
-  if (attendanceStatus === "personal") return "bg-slate-700 border-slate-700 text-white";
-  return ["bg-blue-700 border-blue-700 text-white", "bg-emerald-700 border-emerald-700 text-white", "bg-violet-700 border-violet-700 text-white", "bg-amber-700 border-amber-700 text-white", "bg-rose-700 border-rose-700 text-white", "bg-cyan-800 border-cyan-800 text-white"][Math.abs(studentId) % 6];
+/**
+ * [F008][S005]/[S007]
+ * Stable solid appointment colours.
+ * Admin multi-coach (`byCoach`): 一教練一色. Single-coach portal: per student.
+ * 新學生試堂 always red; 其他事項 slate.
+ */
+function eventClass(session: CoachSessionRow, byCoach: boolean): string {
+  if (session.attendance_status === "試堂") return "bg-red-600 border-red-600 text-white";
+  if (session.attendance_status === "personal") return "bg-slate-700 border-slate-700 text-white";
+  if (byCoach) return coachEventSolidClass(session.coach_id, session.coach_name);
+  return [
+    "bg-blue-700 border-blue-700 text-white",
+    "bg-emerald-700 border-emerald-700 text-white",
+    "bg-violet-700 border-violet-700 text-white",
+    "bg-amber-700 border-amber-700 text-white",
+    "bg-rose-700 border-rose-700 text-white",
+    "bg-cyan-800 border-cyan-800 text-white"
+  ][Math.abs(session.student_id) % 6]!;
 }
 
 function detailDateLabel(s: CoachSessionRow): string {
@@ -118,7 +131,7 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
       <div className="grid grid-cols-7 text-center text-xs text-ink/55">{['一','二','三','四','五','六','日'].map(d => <span key={d}>{d}</span>)}</div>
       {monthGrid(selectedDay).map((week,i) => <div key={i} className="grid grid-cols-7">{week.map((day,j) => day ? <button key={day} type="button" aria-label={formatDateLabel(day)} aria-pressed={day === selectedDay} onClick={() => onSelectDay(day)} className="flex min-h-11 flex-col items-center justify-center gap-1 border-0 bg-transparent p-0 shadow-none">
         <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs ${day === selectedDay ? 'bg-primary font-bold text-black' : day === today ? 'bg-primary/20' : ''}`}>{parseDateKey(day).getDate()}</span>
-        <span className="flex h-1 gap-0.5" aria-hidden="true">{rows.filter(s => s.session_date === day).slice(0,3).map(s => <span key={s.enrollment_id} className={`h-1 w-1 rounded-full border ${eventClass(s.student_id, s.attendance_status)}`} />)}</span>
+        <span className="flex h-1 gap-0.5" aria-hidden="true">{rows.filter(s => s.session_date === day).slice(0,3).map(s => <span key={s.enrollment_id} className={`h-1 w-1 rounded-full border ${eventClass(s, showCoach)}`} />)}</span>
       </button> : <span key={`blank-${j}`} />)}</div>)}
     </div>}
     <p className="text-xs text-ink/60">只顯示教練已確認嘅逐堂排程；點課堂查看完整資料。已簽到課堂已鎖定。</p>
@@ -127,7 +140,7 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
       {rows.filter(s => s.session_date.startsWith(selectedDay.slice(0,7))).length === 0 && <p className="py-8 text-center text-sm text-ink/55">本月暫無已排課堂</p>}
       {Array.from(new Set(rows.filter(s => s.session_date.startsWith(selectedDay.slice(0,7))).map(s => s.session_date))).map(day => <section key={day} aria-label={formatDateLabel(day)} className="flex items-start gap-3">
         <button type="button" onClick={() => { onSelectDay(day); onModeChange('day'); }} className="sticky top-0 flex w-12 shrink-0 flex-col items-center gap-1 border-0 bg-transparent p-0 text-xs shadow-none"><span>{parseDateKey(day).toLocaleDateString('zh-HK',{weekday:'short'})}</span><strong className={`flex h-10 w-10 items-center justify-center rounded-full text-xl ${day === today ? 'bg-primary text-black' : ''}`}>{parseDateKey(day).getDate()}</strong></button>
-        <div className="min-w-0 flex-1 space-y-2">{rows.filter(s => s.session_date === day).map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} onClick={() => open(s)} className={`block min-h-20 w-full rounded-xl border p-3 text-left ${eventClass(s.student_id, s.attendance_status)}`}><strong className="block break-words text-base">{s.student_name}</strong>{showCoach && s.coach_name ? <span className="block break-words text-xs opacity-90">{s.coach_name}</span> : null}<span className="block text-sm tabular-nums">{s.all_day ? "全天" : `${s.start_time}–${s.end_time}`}{isMultiDaySession(s) ? " · 跨日" : ""}</span><span className="block break-words text-xs">{s.course_title} · {s.branch_name}</span><span className="text-xs">{s.attendance_status}</span></button>)}</div>
+        <div className="min-w-0 flex-1 space-y-2">{rows.filter(s => s.session_date === day).map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} onClick={() => open(s)} className={`block min-h-20 w-full rounded-xl border p-3 text-left ${eventClass(s, showCoach)}`}><strong className="block break-words text-base">{s.student_name}</strong>{showCoach && s.coach_name ? <span className="block break-words text-xs opacity-90">{s.coach_name}</span> : null}<span className="block text-sm tabular-nums">{s.all_day ? "全天" : `${s.start_time}–${s.end_time}`}{isMultiDaySession(s) ? " · 跨日" : ""}</span><span className="block break-words text-xs">{s.course_title} · {s.branch_name}</span><span className="text-xs">{s.attendance_status}</span></button>)}</div>
       </section>)}
     </section> : mode === "month" ? <div className="space-y-3">
       {/* [F008][S005] Month grid + [F003][S003] 跨日 spanning bars for personal blocks. */}
@@ -146,12 +159,12 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
                       {day && <>
                         <button type="button" aria-label={formatDateLabel(day)} onClick={() => onSelectDay(day)} className={`mb-1 flex h-7 w-7 items-center justify-center rounded-full border-0 p-0 text-xs shadow-none ${day === today ? 'bg-primary font-bold' : ''}`}>{parseDateKey(day).getDate()}</button>
                         <div className="sm:hidden">
-                          {dayRows.slice(0,3).map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} aria-label={`${s.start_time} ${s.student_name} ${s.course_title}`} onClick={() => open(s)} className={`mb-0.5 block w-full min-w-0 overflow-hidden rounded border px-0.5 py-0.5 text-left text-[9px] leading-tight ${eventClass(s.student_id, s.attendance_status)}`}>
+                          {dayRows.slice(0,3).map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} aria-label={`${s.start_time} ${s.student_name} ${s.course_title}`} onClick={() => open(s)} className={`mb-0.5 block w-full min-w-0 overflow-hidden rounded border px-0.5 py-0.5 text-left text-[9px] leading-tight ${eventClass(s, showCoach)}`}>
                             <span className="block truncate font-semibold">{s.all_day ? s.student_name : `${s.start_time} ${s.student_name}`}</span>
                           </button>)}
                           {dayRows.length > 3 ? <button type="button" aria-label={`${formatDateLabel(day)}全部課堂`} onClick={() => onSelectDay(day)} className="block w-full py-1 text-center text-[9px] font-semibold text-primary">+{dayRows.length-3}</button> : null}
                         </div>
-                        <div className="hidden sm:block">{dayRows.map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} onClick={() => open(s)} className={`mb-1 block w-full min-w-0 rounded border p-1 text-left text-[11px] ${eventClass(s.student_id, s.attendance_status)}`}>
+                        <div className="hidden sm:block">{dayRows.map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} onClick={() => open(s)} className={`mb-1 block w-full min-w-0 rounded border p-1 text-left text-[11px] ${eventClass(s, showCoach)}`}>
                           <strong className="block">{s.all_day ? "全天" : `${s.start_time}–${s.end_time}`}</strong><span className="block break-words">{s.student_name}</span><span className="block break-words">{s.course_title}</span><span>{s.attendance_status}</span>
                         </button>)}</div>
                       </>}
@@ -166,7 +179,7 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
                       <button
                         type="button"
                         onClick={() => open(bar.session)}
-                        className={`pointer-events-auto mx-0.5 truncate rounded border px-1 py-0.5 text-left text-[9px] font-semibold leading-tight sm:text-[11px] ${eventClass(bar.session.student_id, bar.session.attendance_status)}`}
+                        className={`pointer-events-auto mx-0.5 truncate rounded border px-1 py-0.5 text-left text-[9px] font-semibold leading-tight sm:text-[11px] ${eventClass(bar.session, showCoach)}`}
                         style={{ gridColumn: `${bar.startCol + 1} / span ${bar.colSpan}` }}
                         title={bar.label}
                       >
@@ -183,7 +196,7 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
       </div>
       <section aria-label="月曆當日課堂" className="space-y-2 rounded-xl border border-ink/15 bg-surface p-3 sm:hidden">
         <h3 className="text-sm font-semibold">{formatDateLabel(selectedDay)}</h3>
-        {rows.filter(s => s.session_date === selectedDay).length === 0 ? <p className="py-3 text-sm text-ink/55">此日暫無已排課堂</p> : rows.filter(s => s.session_date === selectedDay).map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} onClick={() => open(s)} className={`flex min-h-16 w-full items-start gap-3 rounded-lg border p-3 text-left ${eventClass(s.student_id, s.attendance_status)}`}>
+        {rows.filter(s => s.session_date === selectedDay).length === 0 ? <p className="py-3 text-sm text-ink/55">此日暫無已排課堂</p> : rows.filter(s => s.session_date === selectedDay).map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} onClick={() => open(s)} className={`flex min-h-16 w-full items-start gap-3 rounded-lg border p-3 text-left ${eventClass(s, showCoach)}`}>
           <span className="shrink-0 text-xs font-semibold tabular-nums">{s.all_day ? "全天" : <>{s.start_time}<br />{s.end_time}</>}</span><span className="min-w-0"><strong className="block break-words text-sm">{s.student_name}</strong>{showCoach && s.coach_name ? <span className="block break-words text-xs opacity-90">{s.coach_name}</span> : null}<span className="block break-words text-xs">{s.course_title}</span><span className="text-xs">{isMultiDaySession(s) ? "跨日 · " : ""}{s.attendance_status}</span></span>
         </button>)}
       </section>
@@ -215,7 +228,7 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
                     type="button"
                     key={`allday-${s.enrollment_id}-${day}`}
                     onClick={() => open(s)}
-                    className={`block w-full truncate rounded border px-1 py-0.5 text-left text-[9px] font-semibold ${eventClass(s.student_id, s.attendance_status)}`}
+                    className={`block w-full truncate rounded border px-1 py-0.5 text-left text-[9px] font-semibold ${eventClass(s, showCoach)}`}
                   >
                     {s.student_name}
                   </button>
@@ -248,7 +261,7 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
                     key={`${s.enrollment_id}-${s.session_date}`}
                     onClick={() => open(s)}
                     title={`${s.start_time}–${s.end_time} ${s.student_name}${showCoach && s.coach_name ? ` · ${s.coach_name}` : ''} · ${s.course_title}`}
-                    className={`absolute overflow-hidden rounded border px-0.5 text-left leading-tight shadow-sm ${compact ? 'py-0 text-[9px]' : 'py-0.5 text-[10px] sm:px-1.5 sm:text-[11px]'} ${eventClass(s.student_id, s.attendance_status)}`}
+                    className={`absolute overflow-hidden rounded border px-0.5 text-left leading-tight shadow-sm ${compact ? 'py-0 text-[9px]' : 'py-0.5 text-[10px] sm:px-1.5 sm:text-[11px]'} ${eventClass(s, showCoach)}`}
                     style={{
                       top: (minutes(s.start_time) - firstHour * 60) * PX_PER_MIN,
                       height: blockH,
