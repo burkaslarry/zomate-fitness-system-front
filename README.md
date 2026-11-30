@@ -147,6 +147,10 @@ The `/login` form keeps username and password **blank**. Demo or staff credentia
 
 登入頁帳號／密碼欄位保持空白，不會預填或顯示任何人的帳密（教練端不可見 Zoe 或其他帳戶）。開戶仍由已授權 Admin 處理。
 
+### [F003][S003] Coach student picker search / 教練揀學員搜尋
+The FAB「揀學員排程」sheet includes an orange name search that filters both「待排期」and「全部學員」, so coaches can find a student without scrolling a long list.
+教練「＋」揀學員介面有橙色搜尋欄，可即時篩選待排期與全部學員姓名，毋須長列表向下滾。
+
 ### [F003][S004] Same-day staff booking / 職員即日排堂 (2026-10-23)
 Assigned coaches and authorized staff can arrange lesson times for students without a 72-hour advance minimum — first booking and one-lesson reschedule may use today or any upcoming unexpired slot (Hong Kong time). Past/ended slots, conflicting bookings and bulk rewrites of a confirmed series remain rejected. Cancellation / change of an existing lesson still requires at least 24 hours' notice. Today-only PIN, installment payment gates and duplicate attendance protection remain enforced.
 

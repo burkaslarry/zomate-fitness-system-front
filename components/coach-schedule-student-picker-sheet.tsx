@@ -3,10 +3,11 @@
 /**
  * [F003][S003]
  * Feature: Coach Dashboard
- * Step: FAB student picker — choose who to schedule, 其他事項, or a new-student 試堂
+ * Step: FAB student picker — orange name search + choose who to schedule / 其他事項 / 試堂
+ * Logic: Filter 「待排期」and「全部學員」by student name so coaches need not scroll long lists.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import CoachBottomSheet from "./coach-bottom-sheet";
 
 type PendingRow = {
@@ -61,6 +62,8 @@ export default function CoachScheduleStudentPickerSheet({
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
+  /** [F003][S003] Orange name filter for long pending / roster lists. */
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     if (!open) {
@@ -69,8 +72,32 @@ export default function CoachScheduleStudentPickerSheet({
       setPhone("");
       setNotes("");
       setError("");
+      setQuery("");
     }
   }, [open]);
+
+  const q = query.trim().toLowerCase();
+  const filteredPending = useMemo(
+    () =>
+      !q
+        ? pending
+        : pending.filter(
+            (p) =>
+              p.student_name.toLowerCase().includes(q) ||
+              (p.student_phone ?? "").includes(q) ||
+              p.course_title.toLowerCase().includes(q)
+          ),
+    [pending, q]
+  );
+  const filteredStudents = useMemo(
+    () =>
+      !q
+        ? students
+        : students.filter(
+            (s) => s.full_name.toLowerCase().includes(q) || String(s.student_id).includes(q)
+          ),
+    [students, q]
+  );
 
   function submitTrial(e: React.FormEvent) {
     e.preventDefault();
@@ -179,36 +206,78 @@ export default function CoachScheduleStudentPickerSheet({
           </button>
         ) : null}
 
+        {!trialOpen ? (
+          <div className="sticky top-0 z-10 mb-3 bg-white/95 pb-1 backdrop-blur-sm">
+            {/* [F003][S003] Orange search beside 待排期 header area — filters pending + roster. */}
+            <label className="block">
+              <span className="sr-only">搜尋學生姓名</span>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="搜尋學生姓名…"
+                autoComplete="off"
+                enterKeyHint="search"
+                className="min-h-11 w-full rounded-xl border-2 border-orange-400 bg-orange-50 px-3 py-2 text-sm font-medium text-ink placeholder:text-orange-700/55 shadow-sm outline-hidden focus:border-orange-500 focus:ring-2 focus:ring-orange-300/60"
+              />
+            </label>
+          </div>
+        ) : null}
+
         {pending.length > 0 ? (
           <div className="mb-4">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink/50">待排期</p>
-            <ul className="space-y-2">
-              {pending.map((p) => (
-                <li key={p.enrollment_id}>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => onPickPending(p)}
-                    className="w-full rounded-xl border border-primary/25 bg-primary/10 px-3 py-2.5 text-left text-sm transition hover:bg-primary/15 disabled:opacity-50"
-                  >
-                    <div className="font-medium text-ink">{p.student_name}</div>
-                    <div className="mt-0.5 text-xs text-ink/60">
-                      {p.course_title} · {p.total_lessons} 堂
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink/50">待排期</p>
+              {q ? (
+                <p className="text-[11px] font-medium text-orange-800">
+                  {filteredPending.length} / {pending.length}
+                </p>
+              ) : null}
+            </div>
+            {filteredPending.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-orange-300/70 bg-orange-50/40 px-3 py-3 text-sm text-ink/55">
+                找不到符合「{query.trim()}」的待排期學員。
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {filteredPending.map((p) => (
+                  <li key={p.enrollment_id}>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onPickPending(p)}
+                      className="w-full rounded-xl border border-primary/25 bg-primary/10 px-3 py-2.5 text-left text-sm transition hover:bg-primary/15 disabled:opacity-50"
+                    >
+                      <div className="font-medium text-ink">{p.student_name}</div>
+                      <div className="mt-0.5 text-xs text-ink/60">
+                        {p.course_title} · {p.total_lessons} 堂
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         ) : null}
 
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink/50">全部學員</p>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink/50">全部學員</p>
+            {q ? (
+              <p className="text-[11px] font-medium text-orange-800">
+                {filteredStudents.length} / {students.length}
+              </p>
+            ) : null}
+          </div>
           {students.length === 0 ? (
             <p className="text-sm text-ink/45">目前沒有指派學員。</p>
+          ) : filteredStudents.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-orange-300/70 bg-orange-50/40 px-3 py-3 text-sm text-ink/55">
+              找不到符合「{query.trim()}」的學員。
+            </p>
           ) : (
             <ul className="space-y-2">
-              {students.map((s) => (
+              {filteredStudents.map((s) => (
                 <li key={s.student_id}>
                   <button
                     type="button"
