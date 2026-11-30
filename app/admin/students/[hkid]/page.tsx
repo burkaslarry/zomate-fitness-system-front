@@ -1967,6 +1967,9 @@ function CategoryEnrollmentCard({
                 ) : (
                   <span className="font-medium">{duo.primary_student_name}</span>
                 )}
+                {duo.primary_student_phone ? (
+                  <span className="text-ink/55"> · {duo.primary_student_phone}</span>
+                ) : null}
               </p>
               <p className="text-ink/50">收款及更改付款請到主學生 A 的 package。</p>
             </>
