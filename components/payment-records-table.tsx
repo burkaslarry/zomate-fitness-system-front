@@ -28,6 +28,12 @@ function paymentBranchLabel(row: PaymentRecordRow): string {
   });
 }
 
+/** [F004][S002] Package counters supplied by the payment-record projection. */
+type PackagePaymentRecord = PaymentRecordRow & {
+  attended_lessons?: number;
+  remaining_lessons?: number;
+};
+
 type OptionalColumn = "status" | "coach" | "receipt";
 
 const OPTIONAL_COLUMNS: { id: OptionalColumn; label: string }[] = [
@@ -70,7 +76,7 @@ function statusBadge(status: PaymentRecordRow["status"]) {
 
 /** Outstanding category/course installments need upload too — not only renewal missing_receipt. */
 function canUploadPaymentProof(row: PaymentRecordRow): boolean {
-  if (row.receipt_id || row.status === "paid" || row.status === "pending_confirmation") return false;
+  if (row.receipt_id || row.receipt_url || row.status === "paid" || row.status === "pending_confirmation") return false;
   if (row.status === "missing_receipt" || row.record_type === "renewal") return true;
   return (
     row.record_type === "installment" &&
@@ -88,7 +94,7 @@ function canConfirmPaymentRow(
       (row.record_type === "installment" && row.installment_plan_id)
   );
   if (!hasTarget || row.status === "paid") return false;
-  if (row.status === "pending_confirmation") return true;
+  if (row.status === "pending_confirmation" || row.receipt_id || row.receipt_url) return true;
   // [F004][S002] 「唔需要上傳文件」override — confirm without proof.
   return row.status === "outstanding" && noDocumentOverride;
 }
@@ -173,7 +179,10 @@ export default function PaymentRecordsTable({
     coach: false,
     receipt: false
   });
-  const [detailRow, setDetailRow] = useState<PaymentRecordRow | null>(null);
+  const [detailRow, setDetailRow] = useState<PackagePaymentRecord | null>(null);
+  const [countDraft, setCountDraft] = useState({ attended: "", remaining: "" });
+  const [countBusy, setCountBusy] = useState(false);
+  const [countError, setCountError] = useState("");
   // [F004][S002] Edits stay local until a deliberate Admin save succeeds.
   const [editing, setEditing] = useState(false);
   const [editBusy, setEditBusy] = useState(false);
@@ -228,7 +237,7 @@ export default function PaymentRecordsTable({
       if (detailRow.record_type === "installment") payload.due_date = draft.due_date;
       else { payload.payment_method = draft.payment_method; payload.note = draft.note; }
       const result = await api.updatePaymentRecord(detailRow.record_type, detailRow.ref_id, payload) as {record: PaymentRecordRow};
-      setDetailRow(result.record); setEditing(false); setUploadStatus("付款詳情已更新。");
+      setDetailRow({ ...result.record, attended_lessons: detailRow.attended_lessons, remaining_lessons: detailRow.remaining_lessons }); setEditing(false); setUploadStatus("付款詳情已更新。");
       if (onPaymentConfirmed) await onPaymentConfirmed();
       else if (onReceiptUploaded) await onReceiptUploaded();
     } catch (error) { setEditError(error instanceof Error ? error.message : String(error)); }
@@ -239,6 +248,7 @@ export default function PaymentRecordsTable({
   const [uploading, setUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [deductLessons, setDeductLessons] = useState("0");
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [receiptPdfBusyId, setReceiptPdfBusyId] = useState<string | null>(null);
   /** [F004][S002] Local 「唔需要上傳文件」ticks keyed by payment record id. */
@@ -262,9 +272,57 @@ export default function PaymentRecordsTable({
     setUploadStatus("");
     setUploading(false);
     setConfirmBusy(false);
+    setDeductLessons("0");
     setPostUploadWhatsapp(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
+    setCountError("");
   }, [detailRow?.id]);
+
+  useEffect(() => {
+    setCountDraft({ attended: String(detailRow?.attended_lessons ?? ""), remaining: String(detailRow?.remaining_lessons ?? "") });
+  }, [detailRow?.id, detailRow?.attended_lessons, detailRow?.remaining_lessons]);
+
+  /** [F004][S002] Read duration-aware package counts including imported prior lessons. */
+  useEffect(() => {
+    if (!detailRow?.course_enrollment_id) return;
+    let cancelled = false;
+    const courseId = detailRow.course_enrollment_id;
+    api.courseLessonCounts(courseId).then((result) => {
+      const counts = result as { attended_lessons: number; remaining_lessons: number };
+      if (cancelled) return;
+      setDetailRow((current) => current?.course_enrollment_id === courseId ? { ...current, ...counts } : current);
+    }).catch(() => { if (!cancelled) setCountError("無法載入 package 堂數，請重新開啟詳情。"); });
+    return () => { cancelled = true; };
+  }, [detailRow?.id, detailRow?.course_enrollment_id, detailRow?.student_id]);
+
+  /** [F004][S002] Correct one linked package; backend authorizes and audits the balance change. */
+  async function savePackageCounts() {
+    if (!detailRow?.course_enrollment_id || countBusy || getAuthSession()?.role !== "ADMIN") return;
+    const attended = Number(countDraft.attended);
+    const remaining = Number(countDraft.remaining);
+    if ([countDraft.attended, countDraft.remaining].some((value) => !value.trim()) ||
+        [attended, remaining].some((value) => !Number.isFinite(value) || !Number.isInteger(value * 2) || value < 0 || value > 999) ||
+        attended + remaining !== (detailRow.attended_lessons ?? 0) + (detailRow.remaining_lessons ?? 0)) {
+      setCountError("堂數須為 0–999（每 0.5 堂）；已上加剩餘須等於套餐總堂數。");
+      return;
+    }
+    if (!window.confirm(`更新此 package：已上 ${attended} 堂，剩餘 ${remaining} 堂？`)) return;
+    setCountBusy(true);
+    setCountError("");
+    try {
+      const result = await api.updateCourseLessonCounts(detailRow.course_enrollment_id, {
+        attended_lessons: attended, reason: "付款紀錄頁修正 package 堂數"
+      }) as { attended_lessons?: number; remaining_lessons?: number };
+      if (result.attended_lessons !== attended || result.remaining_lessons !== remaining) throw new Error("伺服器尚未確認堂數更新，請重新載入核對。");
+      setDetailRow({ ...detailRow, attended_lessons: attended, remaining_lessons: remaining });
+      setUploadStatus("Package 堂數已更新。");
+      await (onPaymentConfirmed ?? onReceiptUploaded)?.();
+    } catch (error) {
+      setCountError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setCountBusy(false);
+    }
+  }
 
   async function toggleNoDocumentRequired(row: PaymentRecordRow, value: boolean) {
     if (row.record_type !== "installment" || !row.installment_plan_id || !row.installment_no) return;
@@ -292,16 +350,10 @@ export default function PaymentRecordsTable({
     if (!detailRow) return;
     const next = rows.find((r) => r.id === detailRow.id);
     if (!next) return;
-    if (
-      next.receipt_id !== detailRow.receipt_id ||
-      next.receipt_url !== detailRow.receipt_url ||
-      next.status !== detailRow.status ||
-      next.course_enrollment_id !== detailRow.course_enrollment_id ||
-      next.branch_id !== detailRow.branch_id
-    ) {
-      setDetailRow(next);
-    }
-  }, [rows, detailRow]);
+    setDetailRow({ ...next, attended_lessons: detailRow.attended_lessons, remaining_lessons: detailRow.remaining_lessons });
+    // [F004][S002] Refresh modal only when a new server list arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows]);
 
   /**
    * [F004][S002]
@@ -310,14 +362,19 @@ export default function PaymentRecordsTable({
    * Logic: PATCH installment-paid → WhatsApp payment_status becomes 付款已確認.
    */
   async function handleConfirmPayment() {
-    if (!detailRow) return;
+    if (!detailRow || getAuthSession()?.role !== "ADMIN" || confirmBusy) return;
+    const deduction = (detailRow.installment_no ?? 1) === 1 ? Number(deductLessons) : 0;
+    if (!deductLessons.trim() || !Number.isInteger(deduction) || deduction < 0 || deduction > 999) {
+      setUploadStatus("扣堂數必須為 0–999 的整數。");
+      return;
+    }
     const isCategoryInstallment =
       detailRow.record_type === "installment" && !!detailRow.installment_plan_id;
     if (!detailRow.course_enrollment_id && !isCategoryInstallment) return;
     const installmentNo = detailRow.installment_no ?? 1;
     if (
       !window.confirm(
-        `已核對此筆付款（第 ${installmentNo} 期）？確認後會發出 WhatsApp（付款狀態：付款已確認）及相應 PIN。`
+        `已核對此筆付款（第 ${installmentNo} 期）？\n確認後扣除首 ${deduction} 堂，並發出 WhatsApp（付款狀態：付款已確認）及相應 PIN。`
       )
     ) {
       return;
@@ -331,19 +388,19 @@ export default function PaymentRecordsTable({
         coach?: { wa_me_url?: string };
       };
       let whatsapp: ConfirmWhatsapp | null = null;
+      // [F004][S002] Backend applies initial lesson deduction atomically with confirmation.
+      const categoryPayload = { amount: detailRow.amount ?? undefined, deduct_lessons: deduction };
+      const coursePayload = { student_id: detailRow.student_id, installment_no: installmentNo, deduct_lessons: deduction };
       if (isCategoryInstallment) {
         // [F004][S002] Category installment proof uploaded by coach — Admin confirms here.
         const res = (await api.confirmCategoryInstallment(
           detailRow.installment_plan_id as number,
           installmentNo,
-          { amount: detailRow.amount ?? undefined }
+          categoryPayload
         )) as { whatsapp?: ConfirmWhatsapp };
         whatsapp = res.whatsapp ?? null;
       } else {
-        const res = (await api.markCourseInstallmentPaid(detailRow.course_enrollment_id as number, {
-          student_id: detailRow.student_id,
-          installment_no: installmentNo
-        })) as { whatsapp?: ConfirmWhatsapp };
+        const res = (await api.markCourseInstallmentPaid(detailRow.course_enrollment_id as number, coursePayload)) as { whatsapp?: ConfirmWhatsapp };
         whatsapp = res.whatsapp ?? null;
       }
       console.log("[F004][S002] Success: Admin confirmed payment from payment record", {
@@ -353,7 +410,10 @@ export default function PaymentRecordsTable({
         recordId: detailRow.id,
         pinUnlocked: whatsapp?.pin_unlocked
       });
-      setDetailRow({ ...detailRow, status: "paid" });
+      setDetailRow({ ...detailRow, status: "paid",
+        attended_lessons: detailRow.attended_lessons == null ? undefined : detailRow.attended_lessons + deduction,
+        remaining_lessons: detailRow.remaining_lessons == null ? undefined : detailRow.remaining_lessons - deduction
+      });
       const pinNote =
         whatsapp?.pin_unlocked && whatsapp.pin_unlocked !== "—"
           ? ` PIN：${whatsapp.pin_unlocked}`
@@ -369,6 +429,13 @@ export default function PaymentRecordsTable({
       }
       if (onPaymentConfirmed) await onPaymentConfirmed();
       else if (onReceiptUploaded) await onReceiptUploaded();
+      // [F004][S002] Re-read server counts so retried confirmations cannot display a second debit.
+      if (detailRow.course_enrollment_id) {
+        try {
+          const counts = await api.courseLessonCounts(detailRow.course_enrollment_id) as { attended_lessons: number; remaining_lessons: number };
+          setDetailRow((current) => current?.id === detailRow.id ? { ...current, ...counts } : current);
+        } catch { setCountError("付款已確認，但未能更新堂數，請重新開啟詳情核對。"); }
+      }
     } catch (e) {
       alertApiError(e);
       console.error("[F004][S002] Error: Admin confirm payment from payment record failed.");
@@ -608,6 +675,18 @@ export default function PaymentRecordsTable({
                 {editError ? <p role="alert" className="text-sm text-red-700">{editError}</p> : null}
                 <div className="flex gap-2"><button type="submit" disabled={editBusy} className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold">{editBusy ? "儲存中…" : "儲存修改"}</button><button type="button" disabled={editBusy} onClick={() => setEditing(false)} className="min-h-11 rounded-lg border px-4 text-sm">取消編輯</button></div>
               </form> : null}
+              {/* [F004][S002] Explicit ADMIN-only package corrections, independent of payment confirmation. */}
+              {canConfirmPayment && getAuthSession()?.role === "ADMIN" && detailRow.attended_lessons != null && detailRow.remaining_lessons != null ? (
+                <form className="mt-3 space-y-2 rounded-lg border border-ink/15 p-3" onSubmit={(event) => { event.preventDefault(); void savePackageCounts(); }}>
+                  <p className="text-sm font-semibold">修改此 package 堂數</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="text-xs">已上堂數<input aria-label="Package 已上堂數" required type="number" min="0" step="0.5" disabled={countBusy || confirmBusy} value={countDraft.attended} onChange={(e) => setCountDraft({ attended: e.target.value, remaining: String((detailRow.attended_lessons ?? 0) + (detailRow.remaining_lessons ?? 0) - Number(e.target.value)) })} className="mt-1 w-full rounded border border-ink/20 p-2 text-sm" /></label>
+                    <label className="text-xs">剩餘堂數<input aria-label="Package 剩餘堂數" required type="number" min="0" step="0.5" disabled={countBusy || confirmBusy} value={countDraft.remaining} onChange={(e) => setCountDraft({ remaining: e.target.value, attended: String((detailRow.attended_lessons ?? 0) + (detailRow.remaining_lessons ?? 0) - Number(e.target.value)) })} className="mt-1 w-full rounded border border-ink/20 p-2 text-sm" /></label>
+                  </div>
+                  {countError ? <p role="alert" className="text-xs text-red-700">{countError}</p> : null}
+                  <button type="submit" disabled={countBusy || confirmBusy} className="min-h-11 rounded-lg border border-primary/40 px-3 text-sm font-semibold disabled:opacity-50">{countBusy ? "儲存中…" : "儲存 package 堂數"}</button>
+                </form>
+              ) : null}
               <dl className="mt-3">
                 {showStudent ? (
                   <DetailRow label="學員">
@@ -705,6 +784,13 @@ export default function PaymentRecordsTable({
                 <p className="mt-3 text-xs text-emerald-800">{uploadStatus}</p>
               ) : null}
 
+              {/* [F004][S002] Initial deduction is optional and applies only to first-period confirmation. */}
+              {canConfirmPayment && getAuthSession()?.role === "ADMIN" && (detailRow.installment_no ?? 1) === 1 && canConfirmPaymentRow(detailRow, Boolean(noDocumentById[detailRow.id])) ? (
+                <label className="mt-3 block text-sm">確認付款時扣除首幾堂
+                  <input aria-label="確認付款扣除堂數" type="number" min="0" step="1" required value={deductLessons} disabled={confirmBusy || countBusy} onChange={(event) => setDeductLessons(event.target.value)} className="mt-1 w-full rounded-lg border border-ink/20 p-2" />
+                  <span className="mt-1 block text-xs text-ink/60">只適用首期確認。預設 0，不扣堂；填寫 N 會記錄已上首 N 堂並扣減餘額。</span>
+                </label>
+              ) : null}
               <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-ink/[0.06] pt-4">
                 {postUploadWhatsapp?.studentWaUrl ? (
                   <WhatsAppButton href={postUploadWhatsapp.studentWaUrl} label="再發 WhatsApp（學生）" />
@@ -714,18 +800,18 @@ export default function PaymentRecordsTable({
                 ) : null}
                 {(detailRow.status === "missing_receipt" ||
                   (detailRow.record_type === "installment" && detailRow.status === "outstanding")) &&
-                onRequestReceiptUpload ? (
+                !detailRow.receipt_id && !detailRow.receipt_url && onRequestReceiptUpload ? (
                   <WhatsAppButton
                     label={receiptUploadBusyId === detailRow.id ? "產生中…" : "WhatsApp 請上傳收據"}
                     disabled={receiptUploadBusyId === detailRow.id}
                     onClick={() => void onRequestReceiptUpload(detailRow)}
                   />
                 ) : null}
-                {canConfirmPayment &&
+                {canConfirmPayment && getAuthSession()?.role === "ADMIN" &&
                 canConfirmPaymentRow(detailRow, Boolean(noDocumentById[detailRow.id])) ? (
                   <button
                     type="button"
-                    disabled={confirmBusy || noDocumentBusyId === detailRow.id}
+                    disabled={confirmBusy || countBusy || noDocumentBusyId === detailRow.id}
                     onClick={() => void handleConfirmPayment()}
                     className="rounded-lg border border-emerald-600/40 bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
                   >
@@ -819,7 +905,7 @@ export default function PaymentRecordsTable({
             ) : null}
             {(row.status === "missing_receipt" ||
               (row.record_type === "installment" && row.status === "outstanding")) &&
-            onRequestReceiptUpload ? (
+            !row.receipt_id && !row.receipt_url && onRequestReceiptUpload ? (
               <div className="mt-2">
                 <WhatsAppButton
                   label={receiptUploadBusyId === row.id ? "產生中…" : "WhatsApp 請上傳收據"}

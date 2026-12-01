@@ -6,7 +6,7 @@
  * Step: Global payment records panel — search, filter, CSV/ZIP import-export
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BackendShell from "../../../components/backend-shell";
 import PaymentRecordsTable from "../../../components/payment-records-table";
 import { alertApiError, api, downloadBlobFile, downloadCsv, uploadCsv } from "../../../lib/api";
@@ -25,11 +25,17 @@ export default function AdminPaymentsPage() {
   const [rows, setRows] = useState<PaymentRecordRow[]>([]);
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [coachId, setCoachId] = useState("");
+  const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
+  const [coaches, setCoaches] = useState<Array<{ id: number; full_name: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [receiptUploadBusyId, setReceiptUploadBusyId] = useState<string | null>(null);
   const [ioStatus, setIoStatus] = useState("");
   const importRef = useRef<HTMLInputElement | null>(null);
+  const loadSequence = useRef(0);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -38,30 +44,59 @@ export default function AdminPaymentsPage() {
     if (seeded) setStatus(seeded);
   }, []);
 
+  // [F004][S007] A slower previous filter request cannot overwrite the latest selection.
   const reload = useCallback(async () => {
+    const sequence = ++loadSequence.current;
     setLoading(true);
     try {
       const res = (await api.paymentRecords({
         status: status || undefined,
-        q: search.trim() || undefined
+        q: search.trim() || undefined,
+        start_date: dateFrom || undefined,
+        end_date: dateTo || undefined,
+        coach_id: coachId ? Number(coachId) : undefined,
+        sort_order: sortOrder === "newest" ? "desc" : "asc"
       })) as { records?: PaymentRecordRow[] };
-      setRows(Array.isArray(res.records) ? res.records : []);
+      if (sequence === loadSequence.current) setRows(Array.isArray(res.records) ? res.records : []);
     } catch (e) {
+      if (sequence !== loadSequence.current) return;
       alertApiError(e);
       setRows([]);
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
-  }, [status, search]);
+  }, [status, search, dateFrom, dateTo, coachId, sortOrder]);
 
   useEffect(() => {
     void reload();
   }, [reload]);
 
+  useEffect(() => {
+    api.coaches().then((res) => {
+      const body = res as { coaches?: Array<{ id: number; full_name: string }> } | Array<{ id: number; full_name: string }>;
+      setCoaches(Array.isArray(body) ? body : body.coaches ?? []);
+    }).catch(() => setCoaches([]));
+  }, []);
+
+  // [F004][S007] Inclusive Hong Kong calendar dates and deterministic payment time ordering.
+  const visibleRows = useMemo(() => rows
+    .filter((row) => !coachId || String(row.coach_id ?? "") === coachId)
+    .filter((row) => {
+      const timestamp = new Date(row.created_at).getTime();
+      if (!Number.isFinite(timestamp)) return !dateFrom && !dateTo;
+      return (!dateFrom || timestamp >= new Date(`${dateFrom}T00:00:00+08:00`).getTime()) &&
+        (!dateTo || timestamp <= new Date(`${dateTo}T23:59:59.999+08:00`).getTime());
+    })
+    .sort((a, b) => (sortOrder === "newest" ? -1 : 1) * (new Date(a.created_at).getTime() - new Date(b.created_at).getTime())), [rows, coachId, dateFrom, dateTo, sortOrder]);
+
   function exportQuery(): string {
     const sp = new URLSearchParams();
     if (status) sp.set("status", status);
     if (search.trim()) sp.set("q", search.trim());
+    if (dateFrom) sp.set("start_date", dateFrom);
+    if (dateTo) sp.set("end_date", dateTo);
+    if (coachId) sp.set("coach_id", coachId);
+    sp.set("sort_order", sortOrder === "newest" ? "desc" : "asc");
     const qs = sp.toString();
     return qs ? `?${qs}` : "";
   }
@@ -149,7 +184,7 @@ export default function AdminPaymentsPage() {
   }
 
   async function handleRequestReceiptUpload(row: PaymentRecordRow) {
-    if (row.status !== "missing_receipt") return;
+    if (row.status !== "missing_receipt" || row.receipt_id || row.receipt_url) return;
     setReceiptUploadBusyId(row.id);
     try {
       const res = (await api.requestReceiptUpload(row.student_id)) as {
@@ -174,6 +209,10 @@ export default function AdminPaymentsPage() {
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <label className="text-xs text-ink/60">開始日期<input aria-label="付款開始日期" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="mt-1 block rounded-lg border border-ink/15 bg-surface px-3 py-2.5 text-sm" /></label>
+          <label className="text-xs text-ink/60">結束日期<input aria-label="付款結束日期" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="mt-1 block rounded-lg border border-ink/15 bg-surface px-3 py-2.5 text-sm" /></label>
+          <select aria-label="按教練篩選" value={coachId} onChange={(e) => setCoachId(e.target.value)} className="rounded-lg border border-ink/15 bg-surface px-3 py-2.5 text-sm"><option value="">全部教練</option>{coaches.map((coach) => <option key={coach.id} value={coach.id}>{coach.full_name}</option>)}</select>
+          <select aria-label="付款時間排序" value={sortOrder} onChange={(e) => setSortOrder(e.target.value as "newest" | "oldest")} className="rounded-lg border border-ink/15 bg-surface px-3 py-2.5 text-sm"><option value="newest">時間：最新優先</option><option value="oldest">時間：最舊優先</option></select>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
@@ -238,7 +277,7 @@ export default function AdminPaymentsPage() {
         {loading ? <p className="text-sm text-ink/55">載入中…</p> : null}
         {deletingId ? <p className="text-sm text-ink/55">刪除中…</p> : null}
         <PaymentRecordsTable
-          rows={rows}
+          rows={visibleRows}
           showStudent
           emptyText="沒有符合條件的付款紀錄。"
           onDelete={handleDelete}

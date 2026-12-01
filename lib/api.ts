@@ -666,13 +666,18 @@ export const api = {
   /** [F004][S002] Admin-only audited payment metadata/pending amount correction. */
   updatePaymentRecord: (recordType: string, refId: number, payload: Record<string, unknown>) =>
     request(`/api/admin/payment-records/${recordType}/${refId}`, { method: "PATCH", body: JSON.stringify(payload) }),
-  paymentRecords: (query?: { status?: string; q?: string; month?: string }) => {
+  paymentRecords: (query?: { status?: string; q?: string; month?: string; start_date?: string; end_date?: string; coach_id?: number; sort_order?: "asc" | "desc" }) => {
     const sp = new URLSearchParams();
     if (query?.status) sp.set("status", query.status);
     if (query?.q) sp.set("q", query.q);
     if (query?.month) sp.set("month", query.month);
+    // [F004][S007] Apply the same date/coach/order scope to the API and exports.
+    if (query?.start_date) sp.set("start_date", query.start_date);
+    if (query?.end_date) sp.set("end_date", query.end_date);
+    if (query?.coach_id != null) sp.set("coach_id", String(query.coach_id));
+    if (query?.sort_order) sp.set("sort_order", query.sort_order);
     const qs = sp.toString();
-    return request(`/api/admin/payment-records${qs ? `?${qs}` : ""}`);
+    return request(`/api/admin/payment-records${qs ? `?${qs}` : ""}`, { cache: "no-store" });
   },
   /** [F004][S008] 分期付款學生 board — course + category installments in one ledger. */
   installments: (query?: { only_unpaid?: boolean }) =>
@@ -803,7 +808,13 @@ export const api = {
   /** [F002][S003] Coach-scoped course registration after payment (issues PIN). */
   coachRegisterCourse: (payload: Record<string, unknown>) =>
     request("/api/coach/register-course", { method: "POST", body: JSON.stringify(payload) }),
-  markCourseInstallmentPaid: (courseId: number, payload: { student_id: number; installment_no: number }) =>
+  /** [F004][S002] Authoritative duration-aware displayed counts, including imported prior lessons. */
+  courseLessonCounts: (courseId: number) =>
+    request(`/api/admin/courses/${courseId}/lesson-counts`, { cache: "no-store" }),
+  /** [F004][S002] Correct course counts with server authorization and ledger audit. */
+  updateCourseLessonCounts: (courseId: number, payload: { attended_lessons: number; reason?: string }) =>
+    request(`/api/admin/courses/${courseId}/lesson-counts`, { method: "PATCH", body: JSON.stringify(payload) }),
+  markCourseInstallmentPaid: (courseId: number, payload: { student_id: number; installment_no: number; deduct_lessons?: number }) =>
     request(`/api/admin/courses/${courseId}/installment-paid`, {
       method: "PATCH",
       body: JSON.stringify(payload)
@@ -812,7 +823,7 @@ export const api = {
   confirmCategoryInstallment: (
     planId: number,
     installmentNo: number,
-    payload: { amount?: number } = {}
+    payload: { amount?: number; deduct_lessons?: number } = {}
   ) =>
     request(`/api/admin/installment-plans/${planId}/payments/${installmentNo}/confirm`, {
       method: "PATCH",
@@ -953,15 +964,18 @@ export const api = {
   },
   coachStudentPayments: (coachId?: number) => {
     const qs = coachId != null ? `?coach_id=${coachId}` : "";
-    return request(`/api/coach/student-payments${qs}`);
+    // [F003][S005] Refresh must read current payment and package balances.
+    return request(`/api/coach/student-payments${qs}`, { cache: "no-store" });
   },
   coachStudents: (coachId?: number) => {
     const qs = coachId != null ? `?coach_id=${coachId}` : "";
-    return request(`/api/coach/students${qs}`);
+    // [F003][S005] Include latest package counts after admin adjustments.
+    return request(`/api/coach/students${qs}`, { cache: "no-store" });
   },
   coachStudentRecords: (studentId: number, coachId?: number) => {
     const qs = coachId != null ? `?coach_id=${coachId}` : "";
-    return request(`/api/coach/students/${studentId}${qs}`);
+    // [F003][S005] Explicit refresh bypasses cached student records.
+    return request(`/api/coach/students/${studentId}${qs}`, { cache: "no-store" });
   },
   coachRemindPayment: (
     studentId: number,

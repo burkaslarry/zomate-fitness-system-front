@@ -241,6 +241,10 @@ export default function CoachDashboardPage() {
   const [scheduleCategoryId, setScheduleCategoryId] = useState<number | null>(null);
   /** [F003][S003] FAB「其他事項」— private calendar block, no student enrollment. */
   const [personalBlockMode, setPersonalBlockMode] = useState(false);
+  /** [F003][S003] Coach-entered text stored on the private calendar event. */
+  const [personalTitle, setPersonalTitle] = useState("");
+  /** [F003][S005] Manual refresh fetches current package balances from the server. */
+  const [refreshingBalances, setRefreshingBalances] = useState(false);
   /** [F003][S003] 「其他事項」全天 / 跨日結束日期與結束時間. */
   const [personalAllDay, setPersonalAllDay] = useState(false);
   const [personalEndDay, setPersonalEndDay] = useState(todayKey);
@@ -660,6 +664,7 @@ export default function CoachDashboardPage() {
 
   const handlePickPersonal = useCallback(() => {
     setPersonalBlockMode(true);
+    setPersonalTitle("");
     setTrialDraft(null);
     setSelectedPending(null);
     setScheduleCategoryId(null);
@@ -752,7 +757,7 @@ export default function CoachDashboardPage() {
           duration_hours: personalAllDay || crossDay ? null : durationHours,
           end_hour: personalAllDay ? undefined : crossDay ? personalEndHour : undefined,
           end_minute: personalAllDay ? undefined : crossDay ? personalEndMinute : undefined,
-          title: "其他事項",
+          title: personalTitle.trim() || "其他事項",
           coach_id: coach.id
         });
         setPersonalBlockMode(false);
@@ -856,10 +861,40 @@ export default function CoachDashboardPage() {
     try {
       const rec = (await api.coachStudentRecords(studentId, coach.id)) as CoachStudentRecordDto;
       if (recordsRequestRef.current === requestId) setStudentRecords(rec);
+      return true;
     } catch (e) {
       if (recordsRequestRef.current === requestId) setRecordsError(formatApiError(e, { context: "general" }));
+      return false;
     } finally {
       if (recordsRequestRef.current === requestId) setRecordsLoading(false);
+    }
+  }
+
+  /** [F003][S005] Reload payments, roster package counts and any open student detail. */
+  async function refreshPackageBalances() {
+    if (!coach || refreshingBalances) return;
+    setRefreshingBalances(true);
+    setStatus("");
+    const studentId = selectedStudentRef.current;
+    try {
+      const [latestPayments, latestStudents] = await Promise.all([
+        api.coachStudentPayments(coach.id) as Promise<PaymentRow[]>,
+        api.coachStudents(coach.id) as Promise<CoachStudentBriefDto[]>
+      ]);
+      setPayments(latestPayments ?? []);
+      setStudents(latestStudents ?? []);
+      if (studentId !== null && selectedStudentRef.current === studentId) {
+        const detailLoaded = await loadStudentRecords(studentId, true);
+        if (detailLoaded === false) {
+          setStatus("堂數已更新，但學員詳細記錄未能載入，請按重試。");
+          return;
+        }
+      }
+      setStatus("已重新取得最新付款記錄及 package 堂數。");
+    } catch (error) {
+      setStatus(formatApiError(error, { context: "general" }));
+    } finally {
+      setRefreshingBalances(false);
     }
   }
 
@@ -1243,6 +1278,8 @@ export default function CoachDashboardPage() {
             scheduleSheetStudent?.lesson_credits_available ?? scheduleSheetStudent?.lesson_balance
           }
           personalRangeMode={personalBlockMode}
+          personalTitle={personalTitle}
+          onPersonalTitleChange={setPersonalTitle}
           allDay={personalAllDay}
           onAllDayChange={setPersonalAllDay}
           endDay={personalEndDay}
@@ -1341,10 +1378,26 @@ export default function CoachDashboardPage() {
     );
   }
 
+  /** [F003][S005] Payment cards share the refreshed roster's course-specific balance. */
+  function paymentPackageProgress(row: PaymentRow) {
+    const student = students.find((entry) => entry.student_id === row.student_id);
+    const pkg = student?.packages?.find((entry) => entry.enrollment_id === row.course_id);
+    if (pkg) return <p className="mt-1 text-xs text-ink/65">已上 {formatLessonCredits(pkg.used_lessons + (pkg.legacy_prior_lessons ?? 0))} 堂 · 餘下 {formatLessonCredits(pkg.remaining_lessons)} 堂</p>;
+    if (row.installment_source === "category") {
+      return <p className="mt-1 text-xs text-ink/60">請到學員詳情查看對應 package 最新堂數。</p>;
+    }
+    return null;
+  }
+
   const paymentsPanel = (
     <div className="space-y-4 md:hidden">
       <section className="rounded-xl border border-ink/10 bg-surface p-4 shadow-sm">
-        <h2 className="text-sm font-semibold text-ink">付款紀錄</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-ink">付款紀錄</h2>
+          <button type="button" disabled={refreshingBalances} onClick={() => void refreshPackageBalances()} className="rounded-lg border border-ink/15 px-3 py-2 text-xs font-semibold disabled:opacity-50">
+            {refreshingBalances ? "重新整理中…" : "重新整理堂數"}
+          </button>
+        </div>
         <p className="mt-1 text-xs text-ink/55">待付款及已收款項；可搜索學員或課程。</p>
         {payments.length > 0 ? (
           <label className="mt-3 block text-sm">
@@ -1372,6 +1425,7 @@ export default function CoachDashboardPage() {
                 <div className="font-medium text-ink">{row.student_name}</div>
                 <div className="text-xs text-ink/50">{row.student_phone}</div>
                 <div className="mt-2 text-sm text-ink/80">{row.course_title}</div>
+                {paymentPackageProgress(row)}
                 <div className="mt-2 flex flex-wrap gap-2 text-xs">
                   <span className="rounded-full bg-amber-200 px-2 py-0.5 font-medium text-amber-950">Pending</span>
                   <span className="text-ink/70">{row.installment_status}</span>
@@ -1395,6 +1449,7 @@ export default function CoachDashboardPage() {
                 <div className="font-medium text-ink">{row.student_name}</div>
                 <div className="text-xs text-ink/50">{row.student_phone}</div>
                 <div className="mt-2 text-sm text-ink/80">{row.course_title}</div>
+                {paymentPackageProgress(row)}
                 <div className="mt-2 flex flex-wrap gap-2 text-xs">
                   <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">Paid</span>
                   <span className="text-ink/70">{row.installment_status}</span>
@@ -1420,7 +1475,12 @@ export default function CoachDashboardPage() {
   const paymentsPanelDesktop = (
     <div className="hidden space-y-4 md:block">
       <section className="rounded-xl border border-ink/10 bg-surface p-4 shadow-sm">
-        <h2 className="text-sm font-semibold text-ink">付款紀錄</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-ink">付款紀錄</h2>
+          <button type="button" disabled={refreshingBalances} onClick={() => void refreshPackageBalances()} className="rounded-lg border border-ink/15 px-3 py-2 text-xs font-semibold disabled:opacity-50">
+            {refreshingBalances ? "重新整理中…" : "重新整理堂數"}
+          </button>
+        </div>
         <p className="mt-1 text-xs text-ink/55">待付款及已收款項；可搜索學員或課程。</p>
         {payments.length > 0 ? (
           <label className="mt-3 block text-sm">
@@ -1462,7 +1522,7 @@ export default function CoachDashboardPage() {
                       <div className="font-medium text-ink">{row.student_name}</div>
                       <div className="text-xs text-ink/50">{row.student_phone}</div>
                     </td>
-                    <td className="px-2 py-2.5 text-ink/80">{row.course_title}</td>
+                    <td className="px-2 py-2.5 text-ink/80">{row.course_title}{paymentPackageProgress(row)}</td>
                     <td className="px-2 py-2.5">
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Pending</span>
                     </td>
@@ -1502,7 +1562,7 @@ export default function CoachDashboardPage() {
                       <div className="font-medium text-ink">{row.student_name}</div>
                       <div className="text-xs text-ink/50">{row.student_phone}</div>
                     </td>
-                    <td className="px-2 py-2.5 text-ink/80">{row.course_title}</td>
+                    <td className="px-2 py-2.5 text-ink/80">{row.course_title}{paymentPackageProgress(row)}</td>
                     <td className="px-2 py-2.5">
                       <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Paid</span>
                     </td>
@@ -1609,6 +1669,9 @@ export default function CoachDashboardPage() {
             <h2 id="coach-student-details-title" className="text-sm font-semibold text-ink">
               學員詳情{selectedStudent ? ` · ${selectedStudent.full_name}` : studentRecords ? ` · ${studentRecords.full_name}` : ""}
             </h2>
+            <button type="button" disabled={refreshingBalances || recordsLoading} onClick={() => void refreshPackageBalances()} className="shrink-0 rounded-lg border border-ink/15 px-3 py-2 text-xs font-medium disabled:opacity-50">
+              {refreshingBalances ? "重新整理中…" : "更新堂數"}
+            </button>
             <button type="button" onClick={closeStudentRecords} aria-label="關閉學員詳情" className="rounded-lg border border-ink/15 px-3 py-2 text-xs font-medium text-ink hover:bg-ink/5">關閉</button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

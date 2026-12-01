@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import BackendShell from "../../components/backend-shell";
 import { api } from "../../lib/api";
+import type { CoachSessionRow } from "../../lib/coach-sessions";
 
 type Summary = Record<string, unknown>;
 
@@ -19,6 +20,23 @@ function summaryValue(summary: Summary, keys: string[]) {
     if (typeof summary[key] === "number") return summary[key] as number;
   }
   return 0;
+}
+
+/** [F008][S007] Use Hong Kong's calendar date without depending on the device timezone. */
+function hongKongToday(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Hong_Kong" }).format(new Date());
+}
+
+/** [F008][S007] Render a readable selected day in the Hong Kong timezone. */
+function bookedScheduleDateLabel(day: string): string {
+  if (!day) return "";
+  return new Intl.DateTimeFormat("zh-HK", {
+    timeZone: "Asia/Hong_Kong",
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  }).format(new Date(`${day}T12:00:00+08:00`));
 }
 
 type CheckinDay = { date: string; count: number };
@@ -34,6 +52,117 @@ type DashboardCard =
       ratioHint: string;
       href: string;
     };
+
+/**
+ * [F008][S007]
+ * Feature: Coach Session Management
+ * Step: Admin homepage booked-student schedule
+ * Logic: Read all coaches' confirmed session rows for any chosen Hong Kong date.
+ *        The sessions endpoint omits cancelled enrollments and cancelled lesson slots.
+ */
+function AdminBookedSchedule() {
+  const [selectedDay, setSelectedDay] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [result, setResult] = useState<{
+    day: string;
+    refreshKey: number;
+    sessions: CoachSessionRow[];
+    error: string;
+  } | null>(null);
+
+  // [F008][S007] Set today's date after mount so prerendering cannot freeze the default date.
+  useEffect(() => {
+    setSelectedDay(hongKongToday());
+  }, []);
+
+  // [F008][S007] Ignore obsolete requests when users change dates or leave the page.
+  useEffect(() => {
+    if (!selectedDay) return;
+    let active = true;
+    api.coachSessions("all", { day: selectedDay })
+      .then((data) => {
+        if (!Array.isArray(data)) throw new Error("Invalid session response");
+        if (!active) return;
+        const sessions = (data as CoachSessionRow[])
+          .filter((session) => session.session_date === selectedDay && session.coach_time_confirmed === true)
+          .sort((a, b) => a.start_time.localeCompare(b.start_time)
+            || (a.coach_name || "").localeCompare(b.coach_name || "")
+            || a.student_name.localeCompare(b.student_name));
+        setResult({ day: selectedDay, refreshKey, sessions, error: "" });
+      })
+      .catch(() => {
+        if (active) setResult({
+          day: selectedDay,
+          refreshKey,
+          sessions: [],
+          error: "無法載入已預約學生排程，請確認網絡及登入狀態後重試。",
+        });
+      });
+    return () => { active = false; };
+  }, [selectedDay, refreshKey]);
+
+  // [F008][S007] Never show the previous date's rows or counts while another date is loading.
+  const loading = !selectedDay || result?.day !== selectedDay || result?.refreshKey !== refreshKey;
+  const sessions = loading ? [] : result?.sessions ?? [];
+  const error = loading ? "" : result?.error ?? "";
+  const studentCount = new Set(sessions.map((session) => session.student_id)).size;
+
+  return (
+    <section aria-labelledby="booked-schedule-title" className="rounded-2xl border-2 border-primary/25 bg-surface p-5 shadow-sm md:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="booked-schedule-title" className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink">已預約學生排程</h2>
+          <p className="mt-1 text-[13px] leading-5 text-ink/70">全部教練 · 只顯示已確認預約 · 日期及時間以香港時間計算。</p>
+        </div>
+        <Link href="/admin/coach-schedule" className="rounded-lg border border-ink/15 px-3 py-1.5 text-xs font-semibold text-ink hover:border-primary/45">查看完整課表 →</Link>
+      </div>
+      <div className="mt-4 flex flex-wrap items-end gap-2">
+        <label className="min-w-0 text-xs font-medium text-ink/70">
+          預約日期（香港）
+          <input
+            type="date"
+            value={selectedDay}
+            onChange={(event) => {
+              // [F008][S007] Retain a valid selection if the native date field is cleared.
+              if (event.target.value) setSelectedDay(event.target.value);
+            }}
+            className="mt-1 block max-w-full rounded-lg border border-ink/20 bg-canvas px-3 py-2 text-sm text-ink"
+          />
+        </label>
+        <button type="button" onClick={() => setSelectedDay(hongKongToday())} className="rounded-lg border border-ink/15 px-3 py-2 text-sm text-ink hover:bg-canvas">今日</button>
+        <button type="button" disabled={loading} onClick={() => setRefreshKey((value) => value + 1)} className="rounded-lg border border-primary/40 bg-primary/15 px-3 py-2 text-sm font-medium text-ink hover:bg-primary/25 disabled:opacity-50">{loading ? "載入中…" : error ? "重試" : "重新整理"}</button>
+      </div>
+      <div className="mt-4" aria-busy={loading} aria-live="polite">
+        {loading ? (
+          <p role="status" className="rounded-xl bg-canvas px-4 py-6 text-sm text-ink/60">正在載入已預約學生排程…</p>
+        ) : error ? (
+          <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-4 text-sm text-rose-800">{error}</p>
+        ) : (
+          <>
+            <p className="mb-3 text-sm text-ink/70">{bookedScheduleDateLabel(selectedDay)} · {sessions.length} 個預約 · {studentCount} 位學生</p>
+            {sessions.length === 0 ? (
+              <p className="rounded-xl bg-canvas px-4 py-6 text-sm text-ink/60">此日期沒有已確認的學生預約，可選其他日期或重新整理。</p>
+            ) : (
+              <ul className="grid gap-3 md:grid-cols-2">
+                {sessions.map((session) => (
+                  <li key={`${session.enrollment_id}:${session.student_id}:${session.original_session_date || session.session_date}:${session.start_time}`} className="min-w-0 rounded-xl border border-ink/10 bg-canvas p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h3 className="break-words text-sm font-semibold text-ink">{session.student_name}</h3>
+                      <span className="text-sm font-semibold tabular-nums text-ink">{session.start_time.slice(0, 5)}–{session.end_time.slice(0, 5)}</span>
+                    </div>
+                    <p className="mt-2 break-words text-sm text-ink/75">{session.category_name} · {session.course_title}</p>
+                    <p className="mt-1 break-words text-xs text-ink/60">教練：{session.coach_name || "未指派"} · 分店：{session.branch_name || "—"}</p>
+                    <p className="mt-2 text-xs text-ink/60">{session.attendance_status || "未簽到"}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
 
 export default function AdminPage() {
   const [summary, setSummary] = useState<Summary>({});
@@ -227,6 +356,8 @@ export default function AdminPage() {
             );
           })}
         </section>
+
+        <AdminBookedSchedule />
 
         <section className="rounded-2xl border-2 border-sky-200/70 bg-surface p-5 shadow-sm md:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">

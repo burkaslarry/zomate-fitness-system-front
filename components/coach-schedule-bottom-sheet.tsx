@@ -55,6 +55,9 @@ type Props = {
   maxLessonCredits?: number;
   /** [F003][S003] Enable 全天 / 結束日期 for private「其他事項」blocks. */
   personalRangeMode?: boolean;
+  /** [F003][S003] Custom calendar text for a private event. */
+  personalTitle?: string;
+  onPersonalTitleChange?: (value: string) => void;
   allDay?: boolean;
   onAllDayChange?: (value: boolean) => void;
   endDay?: string;
@@ -98,6 +101,8 @@ export default function CoachScheduleBottomSheet({
   onChangeSelection,
   maxLessonCredits,
   personalRangeMode = false,
+  personalTitle = "",
+  onPersonalTitleChange,
   allDay = false,
   onAllDayChange,
   endDay,
@@ -167,6 +172,20 @@ export default function CoachScheduleBottomSheet({
               ) : null}
             </div>
           </div>
+
+          {personalRangeMode ? (
+            <label className="block text-sm font-medium text-ink">
+              事項內容
+              <textarea
+                value={personalTitle}
+                onChange={(e) => onPersonalTitleChange?.(e.target.value)}
+                maxLength={200}
+                rows={3}
+                placeholder="例如：開會、私人安排"
+                className="mt-1 w-full rounded-xl border border-ink/15 bg-canvas px-3 py-2 text-sm"
+              />
+            </label>
+          ) : null}
 
           {personalRangeMode ? (
             <label className="flex items-center justify-between gap-3 rounded-xl border border-ink/10 bg-canvas px-3 py-2.5">

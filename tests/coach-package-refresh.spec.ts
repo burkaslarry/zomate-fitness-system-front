@@ -1,0 +1,104 @@
+/** [F003][S005] Coach balance refresh and private titles use isolated, mutable API fixtures. */
+import { test, expect, type Page } from "@playwright/test";
+
+test.use({ channel: process.env.SIGNATURE_TEST_BROWSER_CHANNEL, video: "off", timezoneId: "Asia/Hong_Kong", serviceWorkers: "block" });
+
+/** [F007][S005] Fulfill every API request in memory; abort every external non-API request. */
+async function fixture(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 844 });
+  await page.clock.setFixedTime(new Date("2026-12-01T07:05:00Z"));
+  await page.addInitScript(() => localStorage.setItem("zomate_auth_session", JSON.stringify({ token: "offline", role: "COACH", username: "qa" })));
+  const state = { balance: 8, payment: "Initial package", reads: { payments: 0, students: 0, records: 0 }, writes: [] as Record<string, unknown>[], unexpectedWrites: [] as string[] };
+  await page.route("**/*", async route => {
+    // [F007][S005] No API route can fall through to the dev proxy or production backend.
+    const req = route.request();
+    const url = new URL(req.url());
+    const path = url.pathname;
+    if (!path.startsWith("/api/") && path !== "/api") {
+      if (!["localhost", "127.0.0.1"].includes(url.hostname)) return route.abort();
+      return route.continue();
+    }
+    if (path === "/api/coach/personal-blocks" && req.method() === "POST") {
+      const payload = req.postDataJSON();
+      state.writes.push(payload);
+      return route.fulfill({ json: { id: 99, coach_id: 7, kind: "personal", ...payload, start_at: `${payload.day}T09:00:00`, end_at: `${payload.day}T10:00:00` } });
+    }
+    if (!["GET", "HEAD", "OPTIONS"].includes(req.method())) {
+      state.unexpectedWrites.push(`${req.method()} ${path}`);
+      return route.fulfill({ status: 405, json: { detail: "Unexpected fixture mutation" } });
+    }
+    if (path === "/api/coach/me") return route.fulfill({ json: { id: 7, full_name: "QA Coach", phone: "90000000", branch_name: "QA" } });
+    if (path === "/api/auth/me") return route.fulfill({ json: { role: "COACH", username: "qa" } });
+    if (path === "/api/coach/student-payments") {
+      state.reads.payments++;
+      return route.fulfill({ json: [{ student_id: 404, student_name: "Balance QA", student_phone: "90000001", course_id: 11, course_title: state.payment, payment_status: "Paid", installment_status: "已付款", signature_image_url: null }] });
+    }
+    if (path === "/api/coach/students") {
+      state.reads.students++;
+      return route.fulfill({ json: [{ student_id: 404, full_name: "Balance QA", phone: "90000001", lesson_balance: state.balance, enrollment_count: 1, packages: [{ enrollment_id: 22, course_title: "QA Yoga", total_lessons: 12, used_lessons: 12 - state.balance, remaining_lessons: state.balance, coach_time_confirmed: true }] }] });
+    }
+    if (path === "/api/coach/students/404") {
+      state.reads.records++;
+      return route.fulfill({ json: { student_id: 404, full_name: "Balance QA", phone: "90000001", lesson_balance: state.balance, lesson_credits_available: state.balance, enrollments: [], sessions: [], attendance: [], checkins: [], category_enrollments: [] } });
+    }
+    return route.fulfill({ json: [] });
+  });
+  return state;
+}
+
+for (const width of [390, 1280]) {
+  /** [F003][S005] Both responsive payment buttons update roster and open student records. */
+  test(`${width}px: payment and student refresh fetch current balances`, async ({ page }) => {
+    const state = await fixture(page, width);
+    await page.goto("/coach-portal?tab=payments");
+    await expect(page.getByText("Initial package", { exact: true }).filter({ visible: true })).toBeVisible();
+    const initial = { ...state.reads };
+    state.balance = 5;
+    state.payment = "Updated package";
+    await page.getByRole("button", { name: "重新整理堂數", exact: true }).click();
+    await expect(page.getByText("Updated package", { exact: true }).filter({ visible: true })).toBeVisible();
+    expect(state.reads.payments).toBeGreaterThan(initial.payments);
+    expect(state.reads.students).toBeGreaterThan(initial.students);
+    await page.locator('a[href="/coach-portal?tab=students"]').filter({ visible: true }).first().click();
+    const student = page.getByRole("button").filter({ hasText: "Balance QA" });
+    await expect(student).toContainText("餘 5 堂");
+    await student.click();
+    const sheet = page.getByRole("dialog", { name: /學員詳情/ });
+    await expect(sheet.getByRole("heading", { name: "Balance QA · 餘 5 堂", exact: true })).toBeVisible();
+    await expect(sheet.getByRole("region", { name: "Package 進度" })).toContainText("剩 5 堂");
+    const before = { ...state.reads };
+    state.balance = 3;
+    state.payment = "Latest package";
+    await sheet.getByRole("button", { name: "更新堂數", exact: true }).click();
+    await expect(sheet.getByRole("heading", { name: "Balance QA · 餘 3 堂", exact: true })).toBeVisible();
+    await expect(sheet.getByRole("region", { name: "Package 進度" })).toContainText("剩 3 堂");
+    expect(state.reads.payments).toBeGreaterThan(before.payments);
+    expect(state.reads.students).toBeGreaterThan(before.students);
+    expect(state.reads.records).toBeGreaterThan(before.records);
+    await sheet.getByRole("button", { name: "關閉學員詳情" }).click();
+    await expect(student).toContainText("餘 3 堂");
+    await page.locator('a[href="/coach-portal?tab=payments"]').filter({ visible: true }).first().click();
+    await expect(page.getByText("Latest package", { exact: true }).filter({ visible: true })).toBeVisible();
+    expect(state.unexpectedWrites).toEqual([]);
+    expect(state.writes).toEqual([]);
+  });
+}
+
+/** [F003][S003] Custom text trims on save, resets for the next block, and defaults when blank. */
+test("personal block stores custom title and preserves blank fallback", async ({ page }) => {
+  const state = await fixture(page, 390);
+  await page.goto("/coach-portal");
+  for (const title of ["  私人安排：開會  ", "   "]) {
+    await page.getByRole("button", { name: "新增學員上堂時間" }).click();
+    await page.getByRole("button", { name: /其他事項/ }).click();
+    const input = page.getByRole("textbox", { name: "事項內容" });
+    await expect(input).toHaveValue("");
+    await expect(input).toHaveAttribute("maxlength", "200");
+    await input.fill(title);
+    await page.getByRole("button", { name: "加入其他事項", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "加入其他事項", exact: true })).toHaveCount(0);
+  }
+  expect(state.writes.map(row => row.title)).toEqual(["私人安排：開會", "其他事項"]);
+  expect(state.writes.every(row => row.coach_id === 7)).toBe(true);
+  expect(state.unexpectedWrites).toEqual([]);
+});
