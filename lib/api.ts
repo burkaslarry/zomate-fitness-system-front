@@ -269,6 +269,8 @@ async function request(path: string, options?: RequestInit) {
   const maxAttempts = isFormData ? 1 : RETRY_DELAYS_MS.length;
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    // [F006][S003] Explicit API rejections must bypass the transport retry handler.
+    let terminalResponse = false;
     try {
       const fullUrl = `${API_BASE_URL}${path}`;
       const res = await fetch(fullUrl, {
@@ -281,6 +283,7 @@ async function request(path: string, options?: RequestInit) {
         redirectOnStaleAuth(path, res.status, text);
         const err = errorFromApiBody(text, "系統未能完成請求，請再試一次。");
         if (res.status < 500) {
+          terminalResponse = true;
           throw err;
         }
         // [F006][S002] App 500s (e.g. SQL) should surface immediately — retries often end as Failed to fetch.
@@ -290,6 +293,7 @@ async function request(path: string, options?: RequestInit) {
           res.status === 504 ||
           /timeout|unavailable|bad gateway|cloudflare/i.test(String(err.message));
         if (!transient) {
+          terminalResponse = true;
           throw err;
         }
         lastError = err;
@@ -298,7 +302,7 @@ async function request(path: string, options?: RequestInit) {
       }
     } catch (error) {
       const caught = error instanceof Error ? error : new Error(String(error));
-      if (isFormData) break;
+      if (terminalResponse || isFormData) throw caught;
       // Preserve prior API error if a later retry only hits a transport failure.
       if (
         attempt > 0 &&

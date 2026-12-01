@@ -147,8 +147,8 @@ for (const failure of ["denied", "unacknowledged"] as const) {
     await dialog.getByRole("button", { name: "儲存 package 堂數" }).click();
     await expect(dialog.getByRole("alert")).toContainText(failure === "denied" ? "Count correction denied" : "伺服器尚未確認堂數更新");
     await expect(dialog.getByText("Package 堂數已更新。", { exact: true })).toHaveCount(0);
-    // [F006][S003] The shared client currently retries 403 responses; every attempt must stay isolated and identical.
-    expect(state.writes.length).toBeGreaterThanOrEqual(1);
+    // [F006][S003] Explicit rejections must surface after exactly one save request.
+    expect(state.writes).toHaveLength(1);
     expect(state.writes.every(write => write.method === "PATCH" && write.path === "/api/admin/courses/51/lesson-counts" && write.body.attended_lessons === 4)).toBe(true);
     expect(state.unexpected).toEqual([]);
   });
