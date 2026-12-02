@@ -6,7 +6,7 @@
  * Step: Coach portal — bottom tabs (報 Course via 學員 detail, not a tab)
  */
 
-import { CalendarDays, ClipboardList, CreditCard, UserRound } from "lucide-react";
+import { CalendarDays, ClipboardList, LayoutDashboard, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
@@ -19,29 +19,29 @@ const TABS: {
   match: (path: string, tab: string | null) => boolean;
 }[] = [
   {
+    id: "dashboard",
+    label: "儀表板",
+    href: "/coach-portal",
+    icon: LayoutDashboard,
+    match: (path, tab) => path === "/coach-portal" && (!tab || tab === "dashboard")
+  },
+  {
     id: "schedule",
-    label: "排程",
+    label: "課表",
     href: "/coach-portal?tab=schedule",
     icon: CalendarDays,
-    match: (path, tab) => path === "/coach-portal" && (!tab || tab === "schedule")
+    match: (path, tab) => path === "/coach-portal" && tab === "schedule"
   },
   {
     id: "students",
-    label: "學員",
+    label: "學生",
     href: "/coach-portal?tab=students",
     icon: UserRound,
-    match: (path, tab) => path === "/coach-portal" && tab === "students"
-  },
-  {
-    id: "payments",
-    label: "付款紀錄",
-    href: "/coach-portal?tab=payments",
-    icon: CreditCard,
-    match: (path, tab) => path === "/coach-portal" && tab === "payments"
+    match: (path, tab) => path === "/coach-portal" && (tab === "students" || tab === "payments")
   },
   {
     id: "report",
-    label: "出勤",
+    label: "回顧",
     href: "/coach-portal/report",
     icon: ClipboardList,
     match: (path) => path.startsWith("/coach-portal/report")
@@ -56,7 +56,8 @@ export default function CoachPortalBottomNav() {
   return (
     <nav
       data-coach-portal-tabs
-      className="fixed bottom-0 left-0 right-0 z-40 border-t border-ink/10 bg-surface/95 backdrop-blur-md"
+      aria-label="教練主要導航"
+      className="fixed bottom-0 left-0 right-0 z-40 border-t border-ink/10 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
     >
       <div className="mx-auto flex max-w-lg justify-around">
         {TABS.map((item) => {
@@ -65,9 +66,10 @@ export default function CoachPortalBottomNav() {
           return (
             <Link
               key={item.id}
-              href={item.href}
-              className={`flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-medium transition sm:text-[11px] ${
-                active ? "text-black" : "text-ink/55 hover:text-ink"
+               href={item.href}
+               aria-current={active ? "page" : undefined}
+               className={`flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-medium transition ${
+                 active ? "bg-primary/15 text-black" : "text-ink/55 hover:text-ink"
               }`}
             >
               <Icon

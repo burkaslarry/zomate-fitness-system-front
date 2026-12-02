@@ -9,6 +9,7 @@
 import { useEffect, useRef } from "react";
 import { formatDateLabel } from "../lib/coach-schedule-dates";
 import { calendarChipClass, formatSessionLine, type CoachSessionRow } from "../lib/coach-sessions";
+import { sessionBalanceLabel } from "../lib/coach-sessions";
 
 type Props = {
   selectedDay: string;
@@ -16,6 +17,7 @@ type Props = {
   isPastDay: boolean;
   onReschedule?: (session: CoachSessionRow) => void;
   onCancel?: (session: CoachSessionRow) => void;
+  alwaysOpen?: boolean;
 };
 
 export default function CoachScheduleDayAgenda({
@@ -23,13 +25,14 @@ export default function CoachScheduleDayAgenda({
   sessions,
   isPastDay,
   onReschedule,
-  onCancel
+  onCancel,
+  alwaysOpen = false
 }: Props) {
   const disclosureRef = useRef<HTMLDetailsElement>(null);
   // [F008][S005] Phone calendar stays primary; expand lesson actions on demand.
   useEffect(() => {
-    if (disclosureRef.current) disclosureRef.current.open = window.matchMedia("(min-width: 640px)").matches;
-  }, []);
+    if (disclosureRef.current) disclosureRef.current.open = alwaysOpen || window.matchMedia("(min-width: 640px)").matches;
+  }, [alwaysOpen]);
   const sorted = [...sessions].sort(
     (a, b) => a.start_time.localeCompare(b.start_time) || a.student_name.localeCompare(b.student_name)
   );
@@ -72,8 +75,8 @@ export default function CoachScheduleDayAgenda({
             >
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`inline-flex max-w-full truncate rounded-md border px-2 py-0.5 text-[11px] font-semibold ${calendarChipClass(s.student_id, s.attendance_status)}`}
+                    <span
+                      className={`inline-flex max-w-full break-words rounded-md border px-2 py-1 text-base font-semibold ${calendarChipClass(s.student_id, s.attendance_status)}`}
                   >
                     {s.student_name}
                   </span>
@@ -88,7 +91,8 @@ export default function CoachScheduleDayAgenda({
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-1 text-xs text-ink/70">{formatSessionLine(s)}</p>
+                <p className="mt-1 text-base text-ink/70">{formatSessionLine(s)}</p>
+                {sessionBalanceLabel(s) ? <p className="mt-1 text-sm font-semibold">{sessionBalanceLabel(s)}</p> : null}
                 <p className="mt-0.5 text-[11px] text-ink/45">{s.course_title} · {s.attendance_status}{s.attendance_status === "已簽到" ? "（已鎖定）" : ""}</p>
               </div>
               {!isPastDay && s.attendance_status !== "已簽到" && (onReschedule || onCancel) ? (

@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 export default function CoachPortalCalendarRedirectPage() {
   const router = useRouter();
   useEffect(() => {
-    router.replace("/coach-portal");
+    router.replace("/coach-portal?tab=schedule");
   }, [router]);
   return null;
 }

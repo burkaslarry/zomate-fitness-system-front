@@ -12,6 +12,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CoachBottomSheet from "../../components/coach-bottom-sheet";
 import CoachScheduleCalendarNav, { type CalendarMode } from "../../components/coach-schedule-calendar-nav";
+import CoachOverview from "../../components/coach-overview";
 import CoachScheduleBottomSheet from "../../components/coach-schedule-bottom-sheet";
 import CoachScheduleDayAgenda from "../../components/coach-schedule-day-agenda";
 import CoachScheduleFab from "../../components/coach-schedule-fab";
@@ -74,7 +75,7 @@ type PaymentRow = {
   signature_image_url: string | null;
   receipt_available?: boolean;
 };
-type Tab = "schedule" | "students" | "payments";
+type Tab = "dashboard" | "schedule" | "students" | "payments";
 
 /** [F004][S002] Stable row id: course rows use course_id, category plan rows use plan id. */
 function paymentRowKey(row: PaymentRow): string {
@@ -169,8 +170,8 @@ function pendingFromEnrollment(
 }
 
 function tabFromParams(raw: string | null): Tab {
-  if (raw === "students" || raw === "payments") return raw;
-  return "schedule";
+  if (raw === "students" || raw === "payments" || raw === "schedule") return raw;
+  return "dashboard";
 }
 
 export default function CoachDashboardPage() {
@@ -180,7 +181,8 @@ export default function CoachDashboardPage() {
   const [authOk, setAuthOk] = useState(false);
   const [roleDenied, setRoleDenied] = useState(false);
   const [coach, setCoach] = useState<CoachMe | null>(null);
-  const [calendarMode, setCalendarMode] = useState<CalendarMode>("month");
+  const [calendarMode, setCalendarMode] = useState<CalendarMode>("week");
+  const [studentFilter, setStudentFilter] = useState(searchParams.get("filter") === "low" ? "low" : "all");
   const [rangeSessions, setRangeSessions] = useState<CoachSessionRow[]>([]);
   const [scheduleSheetOpen, setScheduleSheetOpen] = useState(false);
   const [studentPickerOpen, setStudentPickerOpen] = useState(false);
@@ -1205,6 +1207,7 @@ export default function CoachDashboardPage() {
         <div className="order-2 mt-4 sm:order-none sm:mt-0">
         {/* [F008][S005] Selected-day sessions precede the calendar; changing day expands its agenda. */}
         <CoachScheduleDayAgenda
+          alwaysOpen
           key={selectedDay}
           selectedDay={selectedDay}
           sessions={confirmedDaySessions}
@@ -1230,6 +1233,7 @@ export default function CoachDashboardPage() {
         <h2 className="hidden text-sm font-semibold text-ink sm:block">日曆 · 學員上堂</h2>
         <p className="mt-1 hidden text-xs text-ink/55 sm:block">行程／日／3 日／週／月 · 點課堂查看詳情</p>
         <CoachScheduleCalendarNav
+          mobileWeekAgenda
           selectedDay={selectedDay}
           mode={calendarMode}
           rangeSessions={rangeSessions}
@@ -1603,9 +1607,10 @@ export default function CoachDashboardPage() {
       <section className="rounded-xl border border-ink/10 bg-surface p-4 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-ink">我的學員</h2>
+            <h2 className="text-xl font-semibold text-ink">我的學生</h2>
             <p className="mt-1 text-xs text-ink/55">查閱上堂記錄、代排時段，或替學員報 Course。</p>
           </div>
+          <Link href="/coach-portal?tab=payments" className="min-h-11 rounded-lg border border-ink/15 px-3 py-3 text-sm font-semibold">付款紀錄／收據</Link>
           <Link
             href="/coach-portal/reg-course"
             className="rounded-lg bg-primary/90 px-3 py-2 text-xs font-semibold text-black"
@@ -1621,17 +1626,33 @@ export default function CoachDashboardPage() {
               value={studentSearch}
               onChange={(e) => setStudentSearch(e.target.value)}
               placeholder="搜索學員姓名或電話"
-              className="w-full rounded-lg border border-ink/10 bg-canvas px-3 py-2.5 text-sm text-ink placeholder:text-ink/40"
+              className="min-h-11 w-full rounded-xl border border-ink/10 bg-canvas px-3 py-3 text-base text-ink placeholder:text-ink/40"
             />
           </label>
         ) : null}
+        {/* [F008][S005] Package-based filters never confuse account balance with one package. */}
+        <div className="mt-4 grid grid-cols-4 gap-1 rounded-xl bg-canvas p-1" aria-label="學生進度篩選">
+          {[["all", "全部"], ["active", "進行中"], ["low", "快上完"], ["completed", "已上完"]].map(([value, label]) => <button key={value} type="button" aria-pressed={studentFilter === value} onClick={() => setStudentFilter(value)} className={`min-h-11 rounded-lg px-1 text-sm ${studentFilter === value ? "bg-surface font-semibold text-ink" : "border-transparent bg-transparent text-ink/60"}`}>{label}</button>)}
+        </div>
+        {studentFilter !== "all" && filteredStudents.length > 0 && !filteredStudents.some((s) => {
+          const packages = s.packages ?? [];
+          return studentFilter === "active" ? packages.some((p) => p.remaining_lessons > 0)
+            : studentFilter === "low" ? packages.some((p) => p.remaining_lessons > 0 && p.remaining_lessons <= 3)
+            : packages.length > 0 && packages.every((p) => p.remaining_lessons <= 0);
+        }) ? <p className="py-4 text-sm text-ink/55">此分類暫無學生。</p> : null}
         {students.length === 0 ? (
           <p className="mt-3 text-sm text-ink/50">暫無指派學員。</p>
         ) : filteredStudents.length === 0 ? (
           <p className="mt-3 text-sm text-ink/50">找不到符合「{studentSearch}」的學員。</p>
         ) : (
           <ul className="mt-3 space-y-2">
-            {filteredStudents.map((s) => (
+            {filteredStudents.filter((s) => {
+              const packages = s.packages ?? [];
+              if (studentFilter === "active") return packages.some((p) => p.remaining_lessons > 0);
+              if (studentFilter === "low") return packages.some((p) => p.remaining_lessons > 0 && p.remaining_lessons <= 3);
+              if (studentFilter === "completed") return packages.length > 0 && packages.every((p) => p.remaining_lessons <= 0);
+              return true;
+            }).map((s) => (
               <li
                 key={s.student_id}
                 className={`overflow-hidden rounded-lg border transition ${
@@ -1646,8 +1667,11 @@ export default function CoachDashboardPage() {
                   className="w-full px-3 py-2.5 text-left text-sm hover:bg-primary/5"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                    <span className="font-medium text-ink">{s.full_name}</span>
+                    <span className="text-base font-semibold text-ink">{s.full_name}</span>
                     <span className="text-xs tabular-nums text-ink/60">{s.phone}</span>
+                  </div>
+                  <div className="mt-2 space-y-1">
+                    {(s.packages ?? []).filter((p) => p.remaining_lessons > 0).map((p) => <div key={p.enrollment_id} className="flex items-baseline justify-between gap-3 text-sm"><span className="min-w-0 truncate text-ink/65">{p.course_title}</span><strong className={`shrink-0 ${p.remaining_lessons <= 3 ? "text-red-700" : "text-ink"}`}>剩 {formatLessonCredits(p.remaining_lessons)} 堂</strong></div>)}
                   </div>
                   <div className="mt-0.5 text-xs text-ink/60">
                     餘 {formatLessonCredits(s.lesson_balance)} 堂 · {s.enrollment_count} 個 package
@@ -2033,13 +2057,13 @@ export default function CoachDashboardPage() {
     <>
       {/* [F008][S005] Desktop schedule needs a full-width week; other coach tabs retain compact forms. */}
       <div className={`mx-auto px-3 py-4 md:px-4 ${tab === "schedule" ? "max-w-7xl" : "max-w-lg md:max-w-2xl"}`}>
-        {paymentUrgent.length > 0 ? (
+        {tab === "payments" && paymentUrgent.length > 0 ? (
           <details className="mb-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 sm:hidden">
             <summary className="cursor-pointer font-semibold">付款提醒 · {paymentUrgent.length} 位學員待跟進</summary>
             <div className="flex gap-4 py-3"><Link href="/coach-portal?tab=payments" className="underline">付款紀錄</Link><Link href="/coach-portal?tab=students" className="underline">學員 · WhatsApp 催款</Link></div>
           </details>
         ) : null}
-        {paymentUrgent.length > 0 ? (
+        {tab === "payments" && paymentUrgent.length > 0 ? (
           <section className="mb-4 hidden rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 shadow-sm sm:block">
             <p className="font-semibold">付款提醒 · {paymentUrgent.length} 位學員待跟進</p>
             <p className="mt-1 text-xs text-amber-900/85">
@@ -2062,6 +2086,7 @@ export default function CoachDashboardPage() {
           <p className="mb-3 rounded-lg border border-ink/10 bg-surface px-3 py-2 text-xs text-ink/70">{status}</p>
         ) : null}
 
+        {tab === "dashboard" ? <CoachOverview coachId={coach.id} coachName={coach.full_name} students={students} pendingCount={pending.length} /> : null}
         {tab === "schedule" ? schedulePanel : null}
         {tab === "students" ? studentsPanel : null}
         {tab === "payments" ? (

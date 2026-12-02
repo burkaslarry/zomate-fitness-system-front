@@ -10,6 +10,12 @@ A single eligible lesson is selected automatically; completed lessons/packages a
 舊生先填舊 package 總堂及已上堂數，再排剩餘課堂。學生掃簽到 QR → 揀姓名 → 揀今日課程／時間 → 輸入該課程 PIN。
 當日只有一堂會自動選擇；已簽到或已用完的課程不會再提供選擇。續約另開新 package，保留舊課程歷史。
 
+### [F008][S005] Coach mobile workspace / 教練手機工作台 (2026-12-02)
+
+Quick start: sign in as COACH → Dashboard → Schedule / Students / Review. Dashboard shows real confirmed lessons, next/current time slot (attendance remains separate), student count and package low-credit reminders. No income, salary or commission calculations. Schedule defaults to this week with today selected; iPhone shows seven date buttons and an expanded selected-day agenda. Tap the month title to open the month picker; day / 3-day / month / agenda and desktop Google Calendar time grids remain available. Student filters use individual package balances (low = more than zero and at most three credits); completed requires all known packages exhausted and does not imply pending renewal. Existing payment/receipt actions remain under Students → Payment records / receipts. Review reuses the monthly attendance ledger. Home-indicator safe-area spacing protects bottom navigation and add button.
+
+快速開始：教練登入 → 儀表板 → 課表／學生／回顧。儀表板只顯示課堂及 package 進度，不計收入／薪金／佣金。課表預設本週及今日，手機顯示星期日期列與當日課堂清單；點月份展開月曆，保留 Google Calendar 時間格。學生可篩選進行中、快上完（剩 0 至 3 堂之間，不包括 0）、已上完；付款及收據入口保留在學生頁。回顧沿用實際月度出勤記錄。程式：`components/coach-overview.tsx`, `components/coach-portal-bottom-nav.tsx`, `components/coach-schedule-calendar-nav.tsx`, `app/coach-portal/page.tsx`。測試：`tests/coach-package-refresh.spec.ts`。
+
 ### [F008][S005] Coach calendar / 教練日曆
 Calendar blocks show the current package's remaining lesson credits (including zero and half lessons).
 The selected month cell has a darker highlight; tap anywhere in its empty area to select the date.

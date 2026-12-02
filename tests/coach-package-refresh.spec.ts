@@ -87,7 +87,7 @@ for (const width of [390, 1280]) {
 /** [F003][S003] Custom text trims on save, resets for the next block, and defaults when blank. */
 test("personal block stores custom title and preserves blank fallback", async ({ page }) => {
   const state = await fixture(page, 390);
-  await page.goto("/coach-portal");
+  await page.goto("/coach-portal?tab=schedule");
   for (const title of ["  私人安排：開會  ", "   "]) {
     await page.getByRole("button", { name: "新增學員上堂時間" }).click();
     await page.getByRole("button", { name: /其他事項/ }).click();
@@ -101,4 +101,38 @@ test("personal block stores custom title and preserves blank fallback", async ({
   expect(state.writes.map(row => row.title)).toEqual(["私人安排：開會", "其他事項"]);
   expect(state.writes.every(row => row.coach_id === 7)).toBe(true);
   expect(state.unexpectedWrites).toEqual([]);
+});
+
+/** [F008][S005] iPhone navigation starts at dashboard; week picker, students and receipts remain reachable. */
+test("iPhone coach dashboard and weekly agenda navigation", async ({ page }) => {
+  await fixture(page, 390);
+  await page.route("**/api/coach/sessions**", route => route.fulfill({ json: [{
+    enrollment_id: 22, student_id: 404, student_name: "Balance QA", student_phone: "90000001",
+    session_date: "2026-12-01", start_time: "15:00", end_time: "16:00", course_title: "QA Yoga",
+    coach_time_confirmed: true, attendance_status: "未簽到", remaining_lessons: 8, branch_name: "QA",
+  }] }));
+  await page.goto("/coach-portal");
+  const nav = page.getByRole("navigation", { name: "教練主要導航" });
+  await expect(page.getByRole("heading", { name: "教練工作台", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link")).toHaveText(["儀表板", "課表", "學生", "回顧"]);
+  await expect(nav.getByRole("link", { name: "儀表板" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "Balance QA", exact: true })).toBeVisible();
+  await expect(page.getByText("15:00–16:00 · 未簽到")).toBeVisible();
+  await expect(page.getByText(/本月實拿|累計收入|收入追蹤/)).toHaveCount(0);
+  await nav.getByRole("link", { name: "課表", exact: true }).click();
+  const week = page.getByLabel("本週日期", { exact: true });
+  await expect(week).toBeVisible();
+  await expect(week.getByRole("button")).toHaveCount(7);
+  await expect(week.getByRole("button", { pressed: true })).toContainText("1");
+  await expect(page.getByText("餘下 8 堂", { exact: true }).filter({ visible: true })).toBeVisible();
+  await page.getByRole("button", { name: "展開迷你月曆" }).click();
+  await expect(page.getByLabel("迷你月曆", { exact: true })).toBeVisible();
+  await nav.getByRole("link", { name: "學生", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Balance QA/ })).toContainText("剩 8 堂");
+  await page.getByRole("button", { name: "快上完", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Balance QA/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "全部", exact: true }).click();
+  await page.getByRole("link", { name: "付款紀錄／收據", exact: true }).click();
+  await expect(page.getByText("Initial package", { exact: true }).filter({ visible: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

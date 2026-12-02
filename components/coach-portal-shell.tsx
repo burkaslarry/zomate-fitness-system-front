@@ -19,7 +19,7 @@ export default function CoachPortalShell({
 }) {
   return (
     <BackendShell layout="coach" title={title}>
-      <div className="pb-20">{children}</div>
+      <div className="pb-[calc(5rem+env(safe-area-inset-bottom))]">{children}</div>
       <Suspense fallback={null}>
         <CoachPortalBottomNav />
       </Suspense>

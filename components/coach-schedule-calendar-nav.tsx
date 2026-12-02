@@ -23,6 +23,8 @@ type Props = {
   onNavigate: (day: string) => void;
   /** [F008][S007] Admin multi-coach view labels every block with its coach. */
   showCoach?: boolean;
+  /** [F008][S005] Coach phone shows week dates above the selected-day agenda. */
+  mobileWeekAgenda?: boolean;
 };
 
 /** [F008][S005] Convert a wall-clock label into minutes for stable time-grid positioning. */
@@ -85,7 +87,7 @@ const PX_PER_MIN = HOUR_PX / 60;
 const TIME_GUTTER_PX = 44;
 
 /** [F008][S005] One shared appointment source powers every calendar view and detail popup. */
-export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessions, onSelectDay, onModeChange, onNavigate, showCoach = false }: Props) {
+export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessions, onSelectDay, onModeChange, onNavigate, showCoach = false, mobileWeekAgenda = false }: Props) {
   const [detail, setDetail] = useState<CoachSessionRow | null>(null);
   const timeGridRef = useRef<HTMLDivElement>(null);
   const [monthOpen, setMonthOpen] = useState(false);
@@ -141,6 +143,8 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
       </button> : <span key={`blank-${j}`} />)}</div>)}
     </div>}
     <p className="text-xs text-ink/60">只顯示教練已確認嘅逐堂排程；點課堂查看完整資料。已簽到課堂已鎖定。</p>
+    {mobileWeekAgenda && mode === "week" && <div className="grid grid-cols-7 gap-1 rounded-2xl bg-canvas p-2 sm:hidden" aria-label="本週日期">{days.map(day => <button key={day} type="button" aria-pressed={day === selectedDay} onClick={() => onSelectDay(day)} className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border-0 px-0 text-sm ${day === selectedDay ? "bg-primary font-bold text-black" : "bg-transparent text-ink/65"}`}><span>{parseDateKey(day).toLocaleDateString("zh-HK", { weekday: "narrow" })}</span><strong className="text-lg">{parseDateKey(day).getDate()}</strong><span className="text-[10px]">{rows.filter(s => s.session_date === day && !s.personal_block_id).length} 堂</span></button>)}</div>}
+    <div className={mobileWeekAgenda && mode === "week" ? "hidden sm:block" : ""}>
     {mode === "agenda" ? <section aria-label="行程清單" className="space-y-5 py-2">
       {/* [F008][S005] Chronological month agenda retains full names and every appointment. */}
       {rows.filter(s => s.session_date.startsWith(selectedDay.slice(0,7))).length === 0 && <p className="py-8 text-center text-sm text-ink/55">本月暫無已排課堂</p>}
@@ -292,6 +296,7 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
         </div>
       </div>
     </div>}
+    </div>
     {detail && <div className="fixed inset-0 z-[20000] flex items-end justify-center bg-black/40 sm:items-center sm:p-4"><div role="dialog" aria-modal="true" aria-label="課堂詳情" className="max-h-[85svh] w-full space-y-3 overflow-y-auto rounded-t-2xl bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl sm:max-w-sm sm:rounded-2xl">
       <h3 className="text-lg font-semibold">{detail.student_name}</h3>{showCoach && detail.coach_name ? <p className="text-sm text-ink/70">教練：{detail.coach_name}</p> : null}<p>{detail.course_title}</p><PackageBalance session={detail} /><p>{detailDateLabel(detail)}</p><p>{detail.branch_name} · {detail.attendance_status}{detail.attendance_status === '已簽到' ? '（已鎖定）' : ''}</p><button type="button" onClick={() => setDetail(null)} className="min-h-11 w-full rounded-lg bg-primary px-5">關閉課堂詳情</button>
     </div></div>}
