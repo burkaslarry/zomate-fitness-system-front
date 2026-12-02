@@ -1,0 +1,60 @@
+"use client";
+
+/** [F003][S005] Coach mobile student details: pushed route with package-specific credits and real records. */
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { api, apiAssetUrl } from "../../../../lib/api";
+import { getAuthSession } from "../../../../lib/auth";
+import type { CoachStudentBriefDto, CoachStudentRecordDto } from "../../../../types/api";
+import type { CoachSessionRow } from "../../../../lib/coach-sessions";
+import { formatLessonCredits } from "../../../../lib/coach-schedule-duration";
+
+/** [F003][S005] The API enforces coach ownership; no admin identity is used to fetch student records. */
+export default function CoachStudentDetailPage() {
+  const { studentId } = useParams<{ studentId: string }>();
+  const [record, setRecord] = useState<CoachStudentRecordDto | null>(null);
+  const [brief, setBrief] = useState<CoachStudentBriefDto | null>(null);
+  const [sessions, setSessions] = useState<CoachSessionRow[]>([]);
+  const [tab, setTab] = useState("records");
+  const [packageId, setPackageId] = useState("");
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (getAuthSession()?.role !== "COACH") { setError("請以教練帳號登入。"); setLoading(false); return; }
+    let active = true;
+    setLoading(true);
+    setError("");
+    // [F003][S005] Fetch recorded sessions, never generate presumed weekly lessons from a package.
+    void (async () => {
+      const coach = await api.coachMe() as { id: number };
+      const [details, students, lessons] = await Promise.all([
+        api.coachStudentRecords(Number(studentId), coach.id), api.coachStudents(coach.id), api.coachSessions(coach.id)
+      ]);
+      if (!active) return;
+      const student = (students as CoachStudentBriefDto[]).find(s => s.student_id === Number(studentId)) ?? null;
+      setRecord(details as CoachStudentRecordDto);
+      setBrief(student);
+      setSessions((lessons as CoachSessionRow[]).filter(s => s.student_id === Number(studentId) && !s.personal_block_id && s.coach_time_confirmed));
+      setPackageId(String(student?.packages?.find(p => p.remaining_lessons > 0)?.enrollment_id ?? student?.packages?.[0]?.enrollment_id ?? ""));
+    })().catch(() => { if (active) setError("未能載入學生詳情，請檢查網絡後重試。"); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [studentId, retry]);
+  const selected = brief?.packages?.find(p => String(p.enrollment_id) === packageId);
+  const rows = sessions.filter(s => !packageId || String(s.enrollment_id) === packageId).sort((a, b) => b.session_date.localeCompare(a.session_date) || b.start_time.localeCompare(a.start_time));
+  const months = [...new Set(rows.map(s => s.session_date.slice(0, 7)))];
+  return <main className="mx-auto min-h-[85svh] max-w-2xl bg-slate-50 px-4 py-5 text-ink">
+    <header className="mb-6 grid grid-cols-[1fr_auto_1fr] items-center gap-2"><Link href="/coach-portal?tab=students" className="min-h-11 py-3 text-sm">‹ 返回</Link><h1 className="text-lg font-bold">學生詳情</h1><button type="button" onClick={() => setRetry(value => value + 1)} className="justify-self-end rounded-full border-0 bg-white px-4 py-3 text-sm">更新</button></header>
+    {loading ? <p role="status" className="p-6 text-center">載入學生詳情…</p> : error ? <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error}<button type="button" onClick={() => setRetry(value => value + 1)} className="ml-2 min-h-11 underline">重試</button></p> : record && <>
+      <section aria-label="學生資料" className="mb-5 flex items-center gap-4 rounded-3xl bg-white p-5"><span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-amber-600 text-2xl font-bold text-white">{record.full_name.slice(0, 1)}</span><div className="min-w-0 flex-1"><h2 className="break-words text-xl font-bold">{record.full_name}</h2><a href={`tel:${record.phone}`} className="mt-1 block text-sm text-ink/55">☎ {record.phone}</a><p className="mt-1 text-base font-bold text-blue-900">{selected ? `剩餘 ${formatLessonCredits(selected.remaining_lessons)} 堂` : `帳戶餘額 ${formatLessonCredits(record.lesson_balance)} 堂`} {selected && <span className="ml-2 text-sm font-normal text-ink/45">本期 {formatLessonCredits(selected.total_lessons)} 堂</span>}</p></div></section>
+      {(brief?.packages?.length ?? 0) > 1 && <label className="mb-4 block text-sm">選擇 Package<select aria-label="選擇 Package" value={packageId} onChange={event => setPackageId(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-ink/10 bg-white p-3 text-base">{brief!.packages!.map(p => <option key={p.enrollment_id} value={p.enrollment_id}>{p.course_title} · 剩 {p.remaining_lessons} 堂</option>)}</select></label>}
+      <Link href={`/coach-portal/reg-course?student=${encodeURIComponent(record.phone)}`} className="mb-5 flex min-h-24 items-center gap-4 rounded-3xl bg-blue-900 px-5 py-4 text-white"><span className="text-3xl">↻</span><span className="flex-1"><strong className="block text-lg">續約加堂數</strong><span className="mt-1 block text-sm text-white/75">選擇新 package 並記錄付款</span></span><span>›</span></Link>
+      <div aria-label="學生詳情分類" className="mb-5 grid grid-cols-3 rounded-full bg-slate-200 p-1">{[["records", "課程紀錄"], ["payments", "收費"], ["packages", "Package"]].map(([value, label]) => <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)} className={`min-h-11 rounded-full border-0 text-sm ${tab === value ? "bg-white font-bold shadow-sm" : "bg-transparent text-ink/65"}`}>{label}</button>)}</div>
+      {tab === "records" && <section aria-label="課程紀錄" className="space-y-5">{!rows.length && <p className="rounded-2xl bg-white p-5 text-sm text-ink/55">暫無已排課堂記錄。</p>}{months.map(month => <section key={month}><h3 className="mb-3 text-base text-ink/55">{Number(month.slice(0, 4))} 年 {Number(month.slice(5))} 月</h3><ul className="space-y-3">{rows.filter(s => s.session_date.startsWith(month)).map(s => <li key={`${s.enrollment_id}-${s.session_date}-${s.start_time}`} className="flex items-center gap-3 rounded-3xl bg-white p-4"><div className="w-10 shrink-0 text-center"><strong className="text-2xl">{Number(s.session_date.slice(8))}</strong><span className="block text-xs text-ink/45">{new Date(`${s.session_date}T12:00:00+08:00`).toLocaleDateString("zh-HK", { weekday: "short", timeZone: "Asia/Hong_Kong" })}</span></div><div className="min-w-0 flex-1"><p className="break-words font-semibold">{s.student_name}</p><p className="mt-1 text-sm tabular-nums text-ink/55">{s.start_time} – {s.end_time}</p><p className="mt-1 text-xs text-ink/45">{s.course_title}</p></div><span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-semibold ${s.attendance_status === "已簽到" ? "bg-emerald-100 text-emerald-800" : "bg-blue-100 text-blue-900"}`}>{s.attendance_status === "已簽到" ? "已出席" : s.attendance_status === "未簽到" ? "已排定" : s.attendance_status}</span></li>)}</ul></section>)}</section>}
+      {tab === "payments" && <section aria-label="收費記錄" className="space-y-3">{record.enrollments.map(p => <div key={p.enrollment_id} className="rounded-2xl bg-white p-4"><h3 className="font-semibold">{p.course_title}</h3><p className="mt-1 text-sm text-ink/55">{p.installment_status} · {p.payment_status}</p></div>)}{(record.receipts ?? []).map(r => <a key={r.id} href={apiAssetUrl(r.file_url) ?? undefined} target="_blank" rel="noopener noreferrer" className="block rounded-2xl bg-white p-4 text-sm">{r.source} · {r.payment_method ?? "收據"} · {r.amount != null ? `HKD ${r.amount}` : "金額未填"} ↗</a>)}<Link href="/coach-portal?tab=payments" className="block min-h-11 py-3 text-sm text-blue-900 underline">付款紀錄／上傳收據</Link></section>}
+      {tab === "packages" && <section aria-label="Package 進度" className="space-y-3">{(brief?.packages ?? []).map(p => <div key={p.enrollment_id} className="rounded-2xl bg-white p-4"><h3 className="font-semibold">{p.course_title}</h3><p className="mt-2 text-sm">總 {p.total_lessons} 堂 · 已上 {p.used_lessons} 堂 · 剩 {p.remaining_lessons} 堂</p></div>)}<p className="text-sm text-ink/55">續約會建立獨立 package，保留原有記錄。</p></section>}
+    </>}
+  </main>;
+}

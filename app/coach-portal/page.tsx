@@ -1674,7 +1674,11 @@ export default function CoachDashboardPage() {
               >
                 <button
                   type="button"
-                  onClick={() => void loadStudentRecords(s.student_id)}
+                  onClick={() => {
+                    // [F003][S005] Phone roster pushes a real detail route; desktop retains its existing sheet.
+                    if (window.matchMedia("(max-width: 639px)").matches) router.push(`/coach-portal/students/${s.student_id}`);
+                    else void loadStudentRecords(s.student_id);
+                  }}
                   className="w-full px-3 py-2.5 text-left text-sm hover:bg-primary/5"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">

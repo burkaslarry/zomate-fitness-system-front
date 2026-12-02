@@ -37,7 +37,7 @@ const TABS: {
     label: "學生",
     href: "/coach-portal?tab=students",
     icon: UserRound,
-    match: (path, tab) => path === "/coach-portal" && (tab === "students" || tab === "payments")
+    match: (path, tab) => path.startsWith("/coach-portal/students/") || (path === "/coach-portal" && (tab === "students" || tab === "payments"))
   },
   {
     id: "report",

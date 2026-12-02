@@ -63,6 +63,21 @@ for (const width of [390, 1280]) {
     const student = page.getByRole("button").filter({ hasText: "Balance QA" });
     await expect(student).toContainText("餘 5 堂");
     await student.click();
+    if (width === 390) {
+      await expect(page).toHaveURL(/\/coach-portal\/students\/404$/);
+      await expect(page.getByRole("heading", { name: "學生詳情", exact: true })).toBeVisible();
+      await expect(page.getByLabel("學生資料", { exact: true })).toContainText("剩餘 5 堂");
+      state.balance = 3;
+      await page.getByRole("button", { name: "更新", exact: true }).click();
+      await expect(page.getByLabel("學生資料", { exact: true })).toContainText("剩餘 3 堂");
+      await page.getByRole("button", { name: "Package", exact: true }).click();
+      await expect(page.getByRole("region", { name: "Package 進度" })).toContainText("剩 3 堂");
+      await expect(page.getByRole("link", { name: /續約加堂數/ })).toHaveAttribute("href", /reg-course\?student=90000001/);
+      await page.getByRole("link", { name: "‹ 返回", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "我的學生", exact: true })).toBeVisible();
+      expect(state.unexpectedWrites).toEqual([]);
+      return;
+    }
     const sheet = page.getByRole("dialog", { name: /學員詳情/ });
     await expect(sheet.getByRole("heading", { name: "Balance QA · 餘 5 堂", exact: true })).toBeVisible();
     await expect(sheet.getByRole("region", { name: "Package 進度" })).toContainText("剩 5 堂");
@@ -164,4 +179,22 @@ test("desktop lessons show calendar only in month mode and reuse loaded data", a
   await expect(page.getByLabel("本週日期", { exact: true })).toBeVisible();
   await expect(page.getByText(/TypeError|Load Failed|Failed to fetch/)).toHaveCount(0);
   expect(state.reads).toEqual(reads);
+});
+
+/** [F003][S005] Pushed mobile detail groups actual lessons by month and supports browser back. */
+test("mobile student detail shows month grouped records", async ({ page }) => {
+  await fixture(page, 390);
+  await page.route("**/api/coach/sessions**", route => route.fulfill({ json: [
+    { enrollment_id: 22, student_id: 404, student_name: "Balance QA", session_date: "2026-12-01", start_time: "15:00", end_time: "16:00", course_title: "QA Yoga", coach_time_confirmed: true, attendance_status: "已簽到" },
+    { enrollment_id: 22, student_id: 404, student_name: "Balance QA", session_date: "2026-11-24", start_time: "15:00", end_time: "16:00", course_title: "QA Yoga", coach_time_confirmed: true, attendance_status: "已簽到" }
+  ] }));
+  await page.goto("/coach-portal?tab=students");
+  await page.getByRole("button", { name: /Balance QA/ }).click();
+  await expect(page).toHaveURL(/\/students\/404$/);
+  await expect(page.getByRole("heading", { name: "2026 年 12 月" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "2026 年 11 月" })).toBeVisible();
+  await expect(page.getByText("已出席", { exact: true })).toHaveCount(2);
+  await page.screenshot({ path: "../output/coach-mobile-student-detail.png", fullPage: true });
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "我的學生", exact: true })).toBeVisible();
 });

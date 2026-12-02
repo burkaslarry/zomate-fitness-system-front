@@ -12,6 +12,9 @@ A single eligible lesson is selected automatically; completed lessons/packages a
 
 ### [F008][S005] Coach mobile workspace / 教練手機工作台 (2026-12-02)
 
+`[F003][S005]` Mobile Students → student now pushes `/coach-portal/students/[studentId]`, with a back link, profile card, package selector, renewal registration link, month-grouped actual lesson records, payment receipts and package progress. Desktop keeps the existing management sheet. No training-plan or income feature is added.
+手機學生名單點入學生，推入獨立學生詳情頁；提供返回、學生資料、個別 package 堂數、續約入口、月份分組課程紀錄、收費／收據及 package 進度。桌面保留原有管理面板；不新增訓練菜單或收入計算。
+
 Coach Lessons tab: on every screen size, Week shows the seven-day selector and selected-day student lesson list; only Month shows the calendar. The extra agenda/day/three-day controls are excluded from this tab. Shared admin calendar views remain unchanged.
 教練「課堂」分頁：所有螢幕尺寸統一，週只顯示七日日期列及所選日期學生課堂清單；只有月才顯示月曆。此分頁不顯示行程／日／3日選項；管理員共用日曆維持原有視圖。
 
