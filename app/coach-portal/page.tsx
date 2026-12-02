@@ -181,7 +181,7 @@ export default function CoachDashboardPage() {
   const [authOk, setAuthOk] = useState(false);
   const [roleDenied, setRoleDenied] = useState(false);
   const [coach, setCoach] = useState<CoachMe | null>(null);
-  const [calendarMode, setCalendarMode] = useState<CalendarMode>("week");
+  const [calendarMode, setCalendarMode] = useState<CalendarMode>(searchParams.get("view") === "month" ? "month" : "week");
   const [calendarError, setCalendarError] = useState(false);
   const [calendarRetry, setCalendarRetry] = useState(0);
   const [studentFilter, setStudentFilter] = useState(searchParams.get("filter") === "low" ? "low" : "all");
@@ -199,7 +199,7 @@ export default function CoachDashboardPage() {
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [receiptPdfBusyCourseId, setReceiptPdfBusyCourseId] = useState<number | null>(null);
   const [daySessions, setDaySessions] = useState<CoachSessionRow[]>([]);
-  const [selectedDay, setSelectedDay] = useState(todayKey);
+  const [selectedDay, setSelectedDay] = useState(() => /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get("date") ?? "") ? searchParams.get("date")! : todayKey());
   const [selectedPending, setSelectedPending] = useState<PendingRow | null>(null);
   const [startHour, setStartHour] = useState<number>(9);
   const [startMinute, setStartMinute] = useState<CoachStartMinute>(0);
@@ -1245,6 +1245,7 @@ export default function CoachDashboardPage() {
         {calendarError ? <div role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">課堂載入失敗，請檢查網絡後重試。<button type="button" className="ml-2 min-h-11 px-3 underline" onClick={() => setCalendarRetry((value) => value + 1)}>重新載入課堂</button></div> : null}
         <CoachScheduleCalendarNav
           mobileWeekAgenda
+          onMonthDayOpen={(day) => router.push(`/coach-portal/events/${day}`)}
           selectedDay={selectedDay}
           mode={calendarMode}
           rangeSessions={rangeSessions}

@@ -25,6 +25,8 @@ type Props = {
   showCoach?: boolean;
   /** [F008][S005] Coach phone shows week dates above the selected-day agenda. */
   mobileWeekAgenda?: boolean;
+  /** [F008][S005] Phone month cells open a full selected-day page. */
+  onMonthDayOpen?: (day: string) => void;
 };
 
 /** [F008][S005] Convert a wall-clock label into minutes for stable time-grid positioning. */
@@ -87,7 +89,7 @@ const PX_PER_MIN = HOUR_PX / 60;
 const TIME_GUTTER_PX = 44;
 
 /** [F008][S005] One shared appointment source powers every calendar view and detail popup. */
-export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessions, onSelectDay, onModeChange, onNavigate, showCoach = false, mobileWeekAgenda = false }: Props) {
+export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessions, onSelectDay, onModeChange, onNavigate, showCoach = false, mobileWeekAgenda = false, onMonthDayOpen }: Props) {
   const [detail, setDetail] = useState<CoachSessionRow | null>(null);
   const timeGridRef = useRef<HTMLDivElement>(null);
   const [monthOpen, setMonthOpen] = useState(false);
@@ -167,7 +169,12 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
                 {week.map((day,j) => {
                   const dayRows = day ? singleDayRowsForDate(rows, day) : [];
                   return (
-                    <div key={day ?? `blank-${j}`} className={`relative min-h-[105px] min-w-0 overflow-hidden border-r border-ink/10 p-0.5 sm:min-h-28 sm:p-1 ${day === selectedDay ? 'bg-orange-200 ring-2 ring-inset ring-orange-700' : ''}`}>
+                    <div key={day ?? `blank-${j}`} onClickCapture={(event) => {
+                      // [F008][S005] Every tap inside a coach phone date cell opens that day's events.
+                      if (day && onMonthDayOpen && window.matchMedia("(max-width: 639px)").matches) {
+                        event.preventDefault(); event.stopPropagation(); onMonthDayOpen(day);
+                      }
+                    }} className={`relative min-h-[105px] min-w-0 overflow-hidden border-r border-ink/10 p-0.5 sm:min-h-28 sm:p-1 ${day === selectedDay ? 'bg-orange-200 ring-2 ring-inset ring-orange-700' : ''}`}>
                       {day && <>
                         {/* [F008][S005] Full-cell date target sits behind independent event buttons. */}
                         <button type="button" aria-label={formatDateLabel(day)} aria-pressed={day === selectedDay} onClick={() => onSelectDay(day)} className="absolute inset-0 h-full w-full rounded-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-800" />

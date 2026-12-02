@@ -198,3 +198,16 @@ test("mobile student detail shows month grouped records", async ({ page }) => {
   await page.goBack();
   await expect(page.getByRole("heading", { name: "我的學生", exact: true })).toBeVisible();
 });
+
+/** [F008][S005] A phone event label opens its full day; returning restores the month view. */
+test("phone month date pushes daily events", async ({ page }) => {
+  await fixture(page, 390);
+  await page.route("**/api/coach/sessions**", route => route.fulfill({ json: [{ enrollment_id: 22, student_id: 404, student_name: "Day QA", session_date: "2026-12-01", start_time: "15:00", end_time: "16:00", course_title: "QA Yoga", coach_time_confirmed: true, attendance_status: "未簽到", remaining_lessons: 8 }] }));
+  await page.goto("/coach-portal?tab=schedule&view=month&date=2026-12-01");
+  await page.getByLabel("完整月曆", { exact: true }).getByRole("button", { name: "15:00 Day QA QA Yoga", exact: true }).click();
+  await expect(page).toHaveURL(/\/events\/2026-12-01$/);
+  await expect(page.getByRole("region", { name: "當日課堂", exact: true })).toContainText("Day QA");
+  await page.getByRole("link", { name: "‹ 返回月曆", exact: true }).click();
+  await expect(page.getByLabel("完整月曆", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "月", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
