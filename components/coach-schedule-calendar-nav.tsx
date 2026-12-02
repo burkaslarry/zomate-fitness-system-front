@@ -8,7 +8,13 @@ import {
   multiDaySpanBarsForWeek,
   singleDayRowsForDate
 } from "../lib/coach-personal-blocks";
-import { coachEventSolidClass, type CoachSessionRow } from "../lib/coach-sessions";
+import { coachEventSolidClass, sessionBalanceLabel, type CoachSessionRow } from "../lib/coach-sessions";
+
+/** [F008][S005] Reuse live package credits across calendar views; private items have no balance. */
+function PackageBalance({ session }: { session: CoachSessionRow }) {
+  const label = sessionBalanceLabel(session);
+  return label ? <span className="block text-[10px] font-semibold">{label}</span> : null;
+}
 
 export type CalendarMode = "day" | "three-day" | "week" | "month" | "agenda";
 type Props = {
@@ -155,17 +161,21 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
                 {week.map((day,j) => {
                   const dayRows = day ? singleDayRowsForDate(rows, day) : [];
                   return (
-                    <div key={day ?? `blank-${j}`} className={`min-h-[105px] min-w-0 overflow-hidden border-r border-ink/10 p-0.5 sm:min-h-28 sm:p-1 ${day === selectedDay ? 'bg-primary/5' : ''}`}>
+                    <div key={day ?? `blank-${j}`} className={`relative min-h-[105px] min-w-0 overflow-hidden border-r border-ink/10 p-0.5 sm:min-h-28 sm:p-1 ${day === selectedDay ? 'bg-orange-200 ring-2 ring-inset ring-orange-700' : ''}`}>
                       {day && <>
-                        <button type="button" aria-label={formatDateLabel(day)} onClick={() => onSelectDay(day)} className={`mb-1 flex h-7 w-7 items-center justify-center rounded-full border-0 p-0 text-xs shadow-none ${day === today ? 'bg-primary font-bold' : ''}`}>{parseDateKey(day).getDate()}</button>
-                        <div className="sm:hidden">
+                        {/* [F008][S005] Full-cell date target sits behind independent event buttons. */}
+                        <button type="button" aria-label={formatDateLabel(day)} aria-pressed={day === selectedDay} onClick={() => onSelectDay(day)} className="absolute inset-0 h-full w-full rounded-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-800" />
+                        <span aria-hidden="true" className={`pointer-events-none relative mb-1 flex h-7 w-7 items-center justify-center rounded-full text-xs ${day === selectedDay ? 'bg-orange-800 font-bold text-white' : day === today ? 'bg-primary font-bold' : ''}`}>{parseDateKey(day).getDate()}</span>
+                        <div className="pointer-events-none relative sm:hidden [&_button]:pointer-events-auto">
                           {dayRows.slice(0,3).map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} aria-label={`${s.start_time} ${s.student_name} ${s.course_title}`} onClick={() => open(s)} className={`mb-0.5 block w-full min-w-0 overflow-hidden rounded border px-0.5 py-0.5 text-left text-[9px] leading-tight ${eventClass(s, showCoach)}`}>
                             <span className="block truncate font-semibold">{s.all_day ? s.student_name : `${s.start_time} ${s.student_name}`}</span>
+                            <PackageBalance session={s} />
                           </button>)}
                           {dayRows.length > 3 ? <button type="button" aria-label={`${formatDateLabel(day)}全部課堂`} onClick={() => onSelectDay(day)} className="block w-full py-1 text-center text-[9px] font-semibold text-primary">+{dayRows.length-3}</button> : null}
                         </div>
-                        <div className="hidden sm:block">{dayRows.map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} onClick={() => open(s)} className={`mb-1 block w-full min-w-0 rounded border p-1 text-left text-[11px] ${eventClass(s, showCoach)}`}>
+                        <div className="pointer-events-none relative hidden sm:block [&_button]:pointer-events-auto">{dayRows.map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} onClick={() => open(s)} className={`mb-1 block w-full min-w-0 rounded border p-1 text-left text-[11px] ${eventClass(s, showCoach)}`}>
                           <strong className="block">{s.all_day ? "全天" : `${s.start_time}–${s.end_time}`}</strong><span className="block break-words">{s.student_name}</span><span className="block break-words">{s.course_title}</span><span>{s.attendance_status}</span>
+                          <PackageBalance session={s} />
                         </button>)}</div>
                       </>}
                     </div>
@@ -197,7 +207,7 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
       <section aria-label="月曆當日課堂" className="space-y-2 rounded-xl border border-ink/15 bg-surface p-3 sm:hidden">
         <h3 className="text-sm font-semibold">{formatDateLabel(selectedDay)}</h3>
         {rows.filter(s => s.session_date === selectedDay).length === 0 ? <p className="py-3 text-sm text-ink/55">此日暫無已排課堂</p> : rows.filter(s => s.session_date === selectedDay).map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} onClick={() => open(s)} className={`flex min-h-16 w-full items-start gap-3 rounded-lg border p-3 text-left ${eventClass(s, showCoach)}`}>
-          <span className="shrink-0 text-xs font-semibold tabular-nums">{s.all_day ? "全天" : <>{s.start_time}<br />{s.end_time}</>}</span><span className="min-w-0"><strong className="block break-words text-sm">{s.student_name}</strong>{showCoach && s.coach_name ? <span className="block break-words text-xs opacity-90">{s.coach_name}</span> : null}<span className="block break-words text-xs">{s.course_title}</span><span className="text-xs">{isMultiDaySession(s) ? "跨日 · " : ""}{s.attendance_status}</span></span>
+          <span className="shrink-0 text-xs font-semibold tabular-nums">{s.all_day ? "全天" : <>{s.start_time}<br />{s.end_time}</>}</span><span className="min-w-0"><strong className="block break-words text-sm">{s.student_name}</strong>{showCoach && s.coach_name ? <span className="block break-words text-xs opacity-90">{s.coach_name}</span> : null}<span className="block break-words text-xs">{s.course_title}</span><span className="text-xs">{isMultiDaySession(s) ? "跨日 · " : ""}{s.attendance_status}</span><PackageBalance session={s} /></span>
         </button>)}
       </section>
     </div> : <div ref={timeGridRef} className="max-h-[min(720px,78svh)] overflow-auto overscroll-contain rounded-xl border border-ink/15" aria-label={mode === 'day' ? '每日時間表' : mode === 'three-day' ? '三日時間表' : '每週時間表'}>
@@ -270,6 +280,7 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
                     }}
                   >
                     <strong className="block truncate">{compact ? `${s.start_time} ${s.student_name}` : s.student_name}</strong>
+                    <PackageBalance session={s} />
                     {!compact && showCoach && s.coach_name ? <span className="block truncate opacity-90">{s.coach_name}</span> : null}
                     {!compact ? <span className="block truncate tabular-nums">{s.start_time}–{s.end_time}</span> : null}
                     {!compact && blockH >= 52 ? <span className="block truncate">{s.course_title}</span> : null}
@@ -282,7 +293,7 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
       </div>
     </div>}
     {detail && <div className="fixed inset-0 z-[20000] flex items-end justify-center bg-black/40 sm:items-center sm:p-4"><div role="dialog" aria-modal="true" aria-label="課堂詳情" className="max-h-[85svh] w-full space-y-3 overflow-y-auto rounded-t-2xl bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl sm:max-w-sm sm:rounded-2xl">
-      <h3 className="text-lg font-semibold">{detail.student_name}</h3>{showCoach && detail.coach_name ? <p className="text-sm text-ink/70">教練：{detail.coach_name}</p> : null}<p>{detail.course_title}</p><p>{detailDateLabel(detail)}</p><p>{detail.branch_name} · {detail.attendance_status}{detail.attendance_status === '已簽到' ? '（已鎖定）' : ''}</p><button type="button" onClick={() => setDetail(null)} className="min-h-11 w-full rounded-lg bg-primary px-5">關閉課堂詳情</button>
+      <h3 className="text-lg font-semibold">{detail.student_name}</h3>{showCoach && detail.coach_name ? <p className="text-sm text-ink/70">教練：{detail.coach_name}</p> : null}<p>{detail.course_title}</p><PackageBalance session={detail} /><p>{detailDateLabel(detail)}</p><p>{detail.branch_name} · {detail.attendance_status}{detail.attendance_status === '已簽到' ? '（已鎖定）' : ''}</p><button type="button" onClick={() => setDetail(null)} className="min-h-11 w-full rounded-lg bg-primary px-5">關閉課堂詳情</button>
     </div></div>}
   </div>;
 }

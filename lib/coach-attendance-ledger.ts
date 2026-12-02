@@ -51,7 +51,7 @@ export const LEDGER_STATUS_LABEL: Record<string, string> = {
   normal: "正常",
   late: "遲到",
   absent: "缺席",
-  upcoming: "待上堂"
+  upcoming: "未簽到"
 };
 
 export function ledgerStatusLabel(status: string): string {

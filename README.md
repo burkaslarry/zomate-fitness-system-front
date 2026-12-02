@@ -1,5 +1,14 @@
 # Zomate Fitness Frontend
 
+### [F008][S005] Coach calendar / 教練日曆
+Calendar blocks show the current package's remaining lesson credits (including zero and half lessons).
+The selected month cell has a darker highlight; tap anywhere in its empty area to select the date.
+日曆色塊顯示該 package 餘下堂數；整個日期格可點選，所選日期以深色圓點及橙色框標示。
+`[F003][S009]` Private-item cancellation uses the personal-block API and explicitly confirms the full date span.
+其他事項移除前清楚確認整段日期，不會呼叫學生課程取消接口或扣堂。
+Attendance status defaults to 未簽到 until the lesson ends in Hong Kong time; only then can it become 缺席.
+出勤狀態以香港時間及該堂結束時間判斷，未到下課時間不會預先顯示缺席。
+
 Feature code **F015** (`Features F015:AdminChromeFrontend -- …`) is documented in `components/backend-shell.tsx` for the bilingual admin chrome. Backend codes **F001–F014** and verifier **F016** are summarized in `../zomate-fitness-system-back/README.md`.
 
 繁體中文使用手冊：[`docs/USER_GUIDE.zh-Hant.md`](docs/USER_GUIDE.zh-Hant.md)。

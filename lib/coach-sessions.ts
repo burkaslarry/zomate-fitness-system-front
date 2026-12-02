@@ -26,6 +26,8 @@ export type CoachSessionRow = {
   lesson_no?: number | null;
   /** Total lessons in the enrollment package */
   total_lessons?: number | null;
+  /** [F008][S005] Current balance of this package, not all student packages combined. */
+  remaining_lessons?: number | null;
   /** Immutable generated lesson date used by one-session cancel/reschedule APIs. */
   original_session_date?: string | null;
   session_override?: "rescheduled" | null;
@@ -35,6 +37,12 @@ export type CoachSessionRow = {
   span_start_date?: string | null;
   personal_block_id?: number | null;
 };
+
+/** [F008][S005] Missing balances stay unknown; never infer credits from booking order. */
+export function sessionBalanceLabel(session: CoachSessionRow): string | null {
+  if (session.personal_block_id || session.remaining_lessons == null) return null;
+  return `餘下 ${session.remaining_lessons} 堂`;
+}
 
 export type CoachDayCourse = {
   id: number;

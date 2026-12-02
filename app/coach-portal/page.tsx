@@ -234,6 +234,7 @@ export default function CoachDashboardPage() {
     sessionLabel?: string;
     /** [F003][S009] Q4/Q4.1 — never-scheduled package being deleted. */
     pending?: boolean;
+    personalBlockId?: number;
   } | null>(null);
   const [remindBusy, setRemindBusy] = useState<number | null>(null);
   const [scheduleStudentId, setScheduleStudentId] = useState<number | null>(null);
@@ -1088,6 +1089,7 @@ export default function CoachDashboardPage() {
   }
 
   async function confirmCancellation() {
+    // [F003][S009] Private calendar entries have block IDs, never enrollment IDs.
     if (!coach || !cancelDialog) return;
     const busyKey = cancelDialog.scope === "session"
       ? `${cancelDialog.enrollmentId}:${cancelDialog.originalDate}`
@@ -1095,7 +1097,9 @@ export default function CoachDashboardPage() {
     setCancelBusy(busyKey);
     setStatus("");
     try {
-      if (cancelDialog.scope === "session" && cancelDialog.originalDate) {
+      if (cancelDialog.personalBlockId) {
+        await api.coachDeletePersonalBlock(cancelDialog.personalBlockId, coach.id);
+      } else if (cancelDialog.scope === "session" && cancelDialog.originalDate) {
         await api.coachCancelSession(cancelDialog.enrollmentId, cancelDialog.originalDate, {
           coach_id: coach.id
         });
@@ -1109,7 +1113,7 @@ export default function CoachDashboardPage() {
       await reloadAll(coach.id);
       if (selectedStudentRef.current === cancelDialog.studentId) await loadStudentRecords(cancelDialog.studentId, true);
       setStatus(
-        cancelDialog.scope === "session"
+        cancelDialog.personalBlockId ? "已移除整個日曆事項。" : cancelDialog.scope === "session"
           ? "已取消這一堂；其餘課堂不變。"
           : cancelDialog.pending
             ? "已刪除待排期 package。"
@@ -1209,12 +1213,15 @@ export default function CoachDashboardPage() {
           onCancel={(session) =>
             setCancelDialog({
               scope: "session",
+              personalBlockId: session.personal_block_id ?? undefined,
               enrollmentId: session.enrollment_id,
               studentId: session.student_id,
               studentName: session.student_name,
               courseTitle: session.course_title,
               originalDate: session.original_session_date ?? session.session_date,
-              sessionLabel: `${session.session_date} · ${session.start_time}–${session.end_time}`
+              sessionLabel: session.personal_block_id
+                ? `${session.span_start_date ?? session.session_date} → ${session.end_date ?? session.session_date} · ${session.all_day ? "全天" : `${session.start_time}–${session.end_time}`}`
+                : `${session.session_date} · ${session.start_time}–${session.end_time}`
             })
           }
         />
@@ -2081,6 +2088,7 @@ export default function CoachDashboardPage() {
         courseTitle={cancelDialog?.courseTitle ?? ""}
         sessionLabel={cancelDialog?.sessionLabel}
         pending={cancelDialog?.pending}
+        personalBlock={Boolean(cancelDialog?.personalBlockId)}
         busy={cancelBusy != null}
         onClose={() => setCancelDialog(null)}
         onConfirm={() => void confirmCancellation()}

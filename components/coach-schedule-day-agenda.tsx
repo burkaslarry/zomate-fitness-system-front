@@ -93,7 +93,7 @@ export default function CoachScheduleDayAgenda({
               </div>
               {!isPastDay && s.attendance_status !== "已簽到" && (onReschedule || onCancel) ? (
                 <div className="flex w-full gap-2 sm:w-auto">
-                  {onReschedule ? (
+                  {onReschedule && !s.personal_block_id ? (
                     <button
                       type="button"
                       onClick={() => onReschedule(s)}
@@ -108,7 +108,7 @@ export default function CoachScheduleDayAgenda({
                       onClick={() => onCancel(s)}
                       className="min-h-11 flex-1 shrink-0 rounded-lg border border-red-300/70 bg-red-50 px-3 py-2 text-xs font-semibold text-red-900 sm:flex-none"
                     >
-                      取消今堂
+                      {s.personal_block_id ? "移除事項" : "取消今堂"}
                     </button>
                   ) : null}
                 </div>
