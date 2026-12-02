@@ -12,6 +12,9 @@ A single eligible lesson is selected automatically; completed lessons/packages a
 
 ### [F008][S005] Coach mobile workspace / 教練手機工作台 (2026-12-02)
 
+`[F003][S005]` Student payments show package, branch, course amount, confirmed received amount and payment dates. Package cards include branch and money; coach package balances use remaining/purchased (5/10), including original imported paper lessons only in the original package total.
+學生收費頁顯示 package、分店、課程金額、已確認收款及付款日期；Package 卡補充分店和金額，教練各 package 餘額統一以 5/10 顯示（剩餘／總購買堂數），舊帳已上堂數只計入原有 package。
+
 Phone Month: tap any part of a date cell (including an event label) to push `/coach-portal/events/[day]`, showing all actual lessons and personal/cross-day events on that date. Return restores Month and the selected date; desktop calendar interactions are unchanged.
 手機月曆：點日期格任何位置（包括課堂標籤），推入當日課堂／事項獨立頁；包含私人及跨日事項。返回會保留月份視圖及所選日期；桌面操作不變。
 

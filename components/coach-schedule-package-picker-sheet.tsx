@@ -70,7 +70,7 @@ export default function CoachSchedulePackagePickerSheet({
                     <span className="text-xs text-ink/55">{p.branch_name ?? "—"}</span>
                   </div>
                   <div className="mt-0.5 text-xs tabular-nums text-ink/60">
-                    總 {p.total_lessons} 堂 · 剩 {p.remaining_lessons} 堂
+                    餘下 {p.remaining_lessons}/{p.total_lessons} 堂
                     {(p.prior_lessons ?? 0) > 0
                       ? `（已上 ${Math.max(0, p.total_lessons - p.remaining_lessons)} 堂）`
                       : ""}

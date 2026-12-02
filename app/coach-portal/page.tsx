@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CoachBottomSheet from "../../components/coach-bottom-sheet";
 import CoachScheduleCalendarNav, { type CalendarMode } from "../../components/coach-schedule-calendar-nav";
 import CoachOverview from "../../components/coach-overview";
+import { packageCreditLabel } from "../../lib/coach-sessions";
 import CoachScheduleBottomSheet from "../../components/coach-schedule-bottom-sheet";
 import CoachScheduleDayAgenda from "../../components/coach-schedule-day-agenda";
 import CoachScheduleFab from "../../components/coach-schedule-fab";
@@ -1405,7 +1406,7 @@ export default function CoachDashboardPage() {
   function paymentPackageProgress(row: PaymentRow) {
     const student = students.find((entry) => entry.student_id === row.student_id);
     const pkg = student?.packages?.find((entry) => entry.enrollment_id === row.course_id);
-    if (pkg) return <p className="mt-1 text-xs text-ink/65">已上 {formatLessonCredits(pkg.used_lessons + (pkg.legacy_prior_lessons ?? 0))} 堂 · 餘下 {formatLessonCredits(pkg.remaining_lessons)} 堂</p>;
+    if (pkg) return <p className="mt-1 text-xs text-ink/65">已上 {formatLessonCredits(pkg.used_lessons + (pkg.legacy_prior_lessons ?? 0))} 堂 · 餘下 {packageCreditLabel(pkg)} 堂</p>;
     if (row.installment_source === "category") {
       return <p className="mt-1 text-xs text-ink/60">請到學員詳情查看對應 package 最新堂數。</p>;
     }
@@ -1687,7 +1688,7 @@ export default function CoachDashboardPage() {
                     <span className="text-xs tabular-nums text-ink/60">{s.phone}</span>
                   </div>
                   <div className="mt-2 space-y-1">
-                    {(s.packages ?? []).filter((p) => p.remaining_lessons > 0).map((p) => <div key={p.enrollment_id} className="flex items-baseline justify-between gap-3 text-sm"><span className="min-w-0 truncate text-ink/65">{p.course_title}</span><strong className={`shrink-0 ${p.remaining_lessons <= 3 ? "text-red-700" : "text-ink"}`}>剩 {formatLessonCredits(p.remaining_lessons)} 堂</strong></div>)}
+                    {(s.packages ?? []).filter((p) => p.remaining_lessons > 0).map((p) => <div key={p.enrollment_id} className="flex items-baseline justify-between gap-3 text-sm"><span className="min-w-0 truncate text-ink/65">{p.branch_code?.toUpperCase() || p.branch_name} · {p.course_title}</span><strong className={`shrink-0 ${p.remaining_lessons <= 3 ? "text-red-700" : "text-ink"}`}>餘下 {packageCreditLabel(p)} 堂</strong></div>)}
                   </div>
                   <div className="mt-0.5 text-xs text-ink/60">
                     餘 {formatLessonCredits(s.lesson_balance)} 堂 · {s.enrollment_count} 個 package
@@ -1697,7 +1698,7 @@ export default function CoachDashboardPage() {
                     <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-ink/55">
                       {s.category_packages!.map((c) => (
                         <span key={c.id}>
-                          {c.category_name}（舊 package）：已上 {c.lessons_already_taken} · 剩 {c.remaining_from_paper}
+                          {c.category_name}（舊 package）：已上 {c.lessons_already_taken} · 餘下 {c.remaining_from_paper}/{c.total_lessons} 堂
                         </span>
                       ))}
                     </div>
@@ -1740,7 +1741,7 @@ export default function CoachDashboardPage() {
                       <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 tabular-nums text-ink/60">
                         <span>總 {p.total_lessons + paper} 堂</span>
                         <span>已上 {p.used_lessons + paper} 堂</span>
-                        <span className={p.remaining_lessons > 0 ? "font-medium text-emerald-700" : "text-ink/45"}>剩 {p.remaining_lessons} 堂</span>
+                        <span className={p.remaining_lessons > 0 ? "font-medium text-emerald-700" : "text-ink/45"}>餘下 {packageCreditLabel(p)} 堂</span>
                         {!p.coach_time_confirmed ? <span className="font-medium text-amber-700">待排程</span> : null}
                         {p.payment_status && p.payment_status !== "Paid" ? <span className="text-amber-700">{p.installment_status || p.payment_status}</span> : null}
                       </div>
@@ -1811,7 +1812,7 @@ export default function CoachDashboardPage() {
                   return (
                   <li key={row.id} className="rounded-lg border border-ink/10 bg-canvas p-3 text-xs text-ink/70">
                     <p className="font-medium text-ink">{row.category_name} · 總 {row.total_lessons} 堂</p>
-                    <p className="mt-1">已上 {row.lessons_already_taken} 堂 · 剩 {row.remaining_from_paper} 堂</p>
+                    <p className="mt-1">已上 {row.lessons_already_taken} 堂 · 餘下 {row.remaining_from_paper}/{row.total_lessons} 堂</p>
                     {row.scheduled_enrollment_id != null ? (
                       <p className="mt-2 text-emerald-800">已排程為 Course（見下方課程）；請在課程按「排下一堂」。</p>
                     ) : hasPinShell ? (

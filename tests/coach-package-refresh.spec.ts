@@ -66,12 +66,12 @@ for (const width of [390, 1280]) {
     if (width === 390) {
       await expect(page).toHaveURL(/\/coach-portal\/students\/404$/);
       await expect(page.getByRole("heading", { name: "學生詳情", exact: true })).toBeVisible();
-      await expect(page.getByLabel("學生資料", { exact: true })).toContainText("剩餘 5 堂");
+      await expect(page.getByLabel("學生資料", { exact: true })).toContainText("餘下 5/12 堂");
       state.balance = 3;
       await page.getByRole("button", { name: "更新", exact: true }).click();
-      await expect(page.getByLabel("學生資料", { exact: true })).toContainText("剩餘 3 堂");
+      await expect(page.getByLabel("學生資料", { exact: true })).toContainText("餘下 3/12 堂");
       await page.getByRole("button", { name: "Package", exact: true }).click();
-      await expect(page.getByRole("region", { name: "Package 進度" })).toContainText("剩 3 堂");
+      await expect(page.getByRole("region", { name: "Package 進度" })).toContainText("餘下 3/12 堂");
       await expect(page.getByRole("link", { name: /續約加堂數/ })).toHaveAttribute("href", /reg-course\?student=90000001/);
       await page.getByRole("link", { name: "‹ 返回", exact: true }).click();
       await expect(page.getByRole("heading", { name: "我的學生", exact: true })).toBeVisible();
@@ -80,13 +80,13 @@ for (const width of [390, 1280]) {
     }
     const sheet = page.getByRole("dialog", { name: /學員詳情/ });
     await expect(sheet.getByRole("heading", { name: "Balance QA · 餘 5 堂", exact: true })).toBeVisible();
-    await expect(sheet.getByRole("region", { name: "Package 進度" })).toContainText("剩 5 堂");
+    await expect(sheet.getByRole("region", { name: "Package 進度" })).toContainText("餘下 5/12 堂");
     const before = { ...state.reads };
     state.balance = 3;
     state.payment = "Latest package";
     await sheet.getByRole("button", { name: "更新堂數", exact: true }).click();
     await expect(sheet.getByRole("heading", { name: "Balance QA · 餘 3 堂", exact: true })).toBeVisible();
-    await expect(sheet.getByRole("region", { name: "Package 進度" })).toContainText("剩 3 堂");
+    await expect(sheet.getByRole("region", { name: "Package 進度" })).toContainText("餘下 3/12 堂");
     expect(state.reads.payments).toBeGreaterThan(before.payments);
     expect(state.reads.students).toBeGreaterThan(before.students);
     expect(state.reads.records).toBeGreaterThan(before.records);
@@ -139,7 +139,7 @@ test("iPhone coach dashboard and weekly agenda navigation", async ({ page }) => 
   await expect(week).toBeVisible();
   await expect(week.getByRole("button")).toHaveCount(7);
   await expect(week.getByRole("button", { pressed: true })).toContainText("1");
-  await expect(page.getByText("餘下 8 堂", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("餘下 8/— 堂", { exact: true }).filter({ visible: true })).toBeVisible();
   const cards = page.getByRole("region", { name: "當日課堂", exact: true });
   await expect(cards.getByText("已排定", { exact: true })).toBeVisible();
   await expect(cards.getByRole("button", { name: "改期", exact: true })).toHaveCount(0);
@@ -151,7 +151,7 @@ test("iPhone coach dashboard and weekly agenda navigation", async ({ page }) => 
   await expect(page.getByLabel("完整月曆", { exact: true })).toBeVisible();
   await nav.getByRole("link", { name: "學生", exact: true }).click();
   await expect(page.getByRole("heading", { name: "我的學生", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Balance QA/ })).toContainText("剩 8 堂");
+  await expect(page.getByRole("button", { name: /Balance QA/ })).toContainText("餘下 8/12 堂");
   await page.getByRole("button", { name: "快上完", exact: true }).click();
   await expect(page.getByRole("button", { name: /Balance QA/ })).toHaveCount(0);
   await page.getByRole("button", { name: "全部", exact: true }).click();
@@ -210,4 +210,23 @@ test("phone month date pushes daily events", async ({ page }) => {
   await page.getByRole("link", { name: "‹ 返回月曆", exact: true }).click();
   await expect(page.getByLabel("完整月曆", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "月", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+/** [F003][S005] Legacy purchased totals, branch and actual confirmed payment facts remain visible. */
+test("student package shows original ten lessons and payment history", async ({ page }) => {
+  await fixture(page, 390);
+  await page.route("**/api/coach/students?**", route => route.fulfill({ json: [{ student_id: 404, packages: [{ enrollment_id: 22, course_title: "舊 package", branch_code: "TST", total_lessons: 1, legacy_prior_lessons: 9, used_lessons: 0, remaining_lessons: 1, amount_total: 6000, amount_paid: 3000 }] }] }));
+  await page.route("**/api/coach/students/404?**", route => route.fulfill({ json: { student_id: 404, full_name: "Package QA", phone: "90000001", enrollments: [{ enrollment_id: 22, course_title: "舊 package", branch_code: "TST", amount_total: 6000, amount_paid: 3000, payment_records: [{ reference: "1", amount: 3000, paid_at: "2026-12-01T07:00:00Z", payment_method: "FPS", status: "paid" }] }] } }));
+  await page.goto("/coach-portal/students/404");
+  await expect(page.getByLabel("學生資料", { exact: true })).toContainText("餘下 1/10 堂");
+  await page.getByRole("button", { name: "Package", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Package 進度" })).toContainText("總 10 堂 · 已上 9 堂");
+  await expect(page.getByRole("region", { name: "Package 進度" })).toContainText("TST");
+  await page.getByRole("button", { name: "收費", exact: true }).click();
+  const payments = page.getByRole("region", { name: "收費記錄" });
+  await expect(payments).toContainText("課程金額：HKD 6,000.00");
+  await expect(payments).toContainText("已收：HKD 3,000.00");
+  await expect(payments).toContainText("FPS");
+  await expect(payments).toContainText("2026");
+  await page.screenshot({ path: "../output/coach-student-payment-details.png", fullPage: true });
 });

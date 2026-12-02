@@ -18,6 +18,7 @@ export type CoachSessionRow = {
   start_time: string;
   end_time: string;
   branch_name: string;
+  branch_code?: string | null;
   checkin_pin: string;
   coach_time_confirmed: boolean;
   attendance_status: string;
@@ -41,7 +42,12 @@ export type CoachSessionRow = {
 /** [F008][S005] Missing balances stay unknown; never infer credits from booking order. */
 export function sessionBalanceLabel(session: CoachSessionRow): string | null {
   if (session.personal_block_id || session.remaining_lessons == null) return null;
-  return `餘下 ${session.remaining_lessons} 堂`;
+  return `餘下 ${session.remaining_lessons}/${session.total_lessons ?? "—"} 堂`;
+}
+
+/** [F003][S005] Imported paper attendance belongs in the display total, never in remaining credits. */
+export function packageCreditLabel(p: { remaining_lessons: number; total_lessons: number; legacy_prior_lessons?: number }) {
+  return `${p.remaining_lessons}/${p.total_lessons + (p.legacy_prior_lessons ?? 0)}`;
 }
 
 export type CoachDayCourse = {
