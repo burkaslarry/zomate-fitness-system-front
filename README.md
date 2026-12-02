@@ -29,6 +29,7 @@ title to load its actual booking dates and attendance; unscheduled lessons have 
 Renewals, paper-ledger management and uploaded receipts are collapsed to keep the page focused.
 
 學生詳情分為「現有課程」及「過往課程記錄」；點擊課程名稱查看逐堂日期、已簽到、
+帳面及分期紀錄亦按剩餘堂數分頁：剩餘大於零屬現有，剩零才屬過往；有連結課程時計入實際簽到。
 未簽到及已取消狀態，未安排的堂數顯示待排課。舊帳已上堂數另列，不虛構簽到日期。
 驗證：`npx playwright test tests/student-course-history.spec.ts`。
 

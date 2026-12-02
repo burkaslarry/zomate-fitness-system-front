@@ -848,8 +848,16 @@ export default function AdminStudentDetailPage() {
     return tab === "過往課程記錄" ? past : !past;
   });
   const catEnr = data?.category_enrollments ?? [];
+  /** [F004][S002] Classify ledger rows by remaining lessons, using linked course attendance when available. */
+  const visibleCategoryEnrollments = catEnr.filter(row => {
+    const courses = pins.filter(course => course.legacy_category_enrollment_id === row.id && !course.deleted);
+    const remaining = courses.length
+      ? courses.reduce((sum, course) => sum + Math.max(0, (course.total_lessons ?? 0) - (course.lessons_attended ?? 0)), 0)
+      : Math.max(0, row.remaining_from_paper ?? row.total_lessons - (row.lessons_already_taken ?? 0));
+    return tab === "過往課程記錄" ? remaining === 0 : remaining > 0;
+  });
   const duoPartnerReadOnly = catEnr.some((row) => row.duo?.read_only === true);
-  const duoPrimaryRows = catEnr.filter((row) => row.duo?.role === "primary");
+  const duoPrimaryRows = visibleCategoryEnrollments.filter((row) => row.duo?.role === "primary");
   const selectedCategoryName = categories.find((c) => c.id === catId)?.name;
   const showPartnerPhoneField = isDuoCategoryName(selectedCategoryName);
   /** [F002][S003] Block save until companion B has a valid 8-digit HK mobile. */
@@ -1290,7 +1298,7 @@ export default function AdminStudentDetailPage() {
                       checked={showDeletedPackages}
                       onChange={(event) => setShowDeletedPackages(event.target.checked)}
                     />
-                    顯示已移除（Visible Y／N）
+                    顯示已移除課程（Visible  Removed Courses）
                   </label>}
                 </div>
                 {visiblePins.length === 0 ? (
@@ -1645,7 +1653,7 @@ export default function AdminStudentDetailPage() {
               </div>
               </details>}
 
-              <details className="rounded-xl border border-ink/10 p-4">
+              {visibleCategoryEnrollments.length > 0 && <details className="rounded-xl border border-ink/10 p-4">
                 <summary className="cursor-pointer text-sm font-semibold">課程帳面及分期管理</summary>
               <div className="mt-3">
                 <h3 className="mb-3 text-sm font-semibold text-ink">種類報讀紀錄（帳面）· 分期</h3>
@@ -1676,7 +1684,7 @@ export default function AdminStudentDetailPage() {
                   <p className="text-sm text-ink/55">暫無</p>
                 ) : (
                   <ul className="space-y-4">
-                    {catEnr.map((c) => (
+                    {visibleCategoryEnrollments.map((c) => (
                       <CategoryEnrollmentCard
                         key={c.duo_mirrored ? `mirror-${c.id}` : String(c.id)}
                         row={c}
@@ -1693,7 +1701,7 @@ export default function AdminStudentDetailPage() {
                   </ul>
                 )}
               </div>
-              </details>
+              </details>}
 
               <details className="rounded-xl border border-ink/10 p-4">
                 <summary className="cursor-pointer text-sm font-semibold">收據／上傳憑證</summary>
