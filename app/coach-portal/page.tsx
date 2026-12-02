@@ -182,6 +182,8 @@ export default function CoachDashboardPage() {
   const [roleDenied, setRoleDenied] = useState(false);
   const [coach, setCoach] = useState<CoachMe | null>(null);
   const [calendarMode, setCalendarMode] = useState<CalendarMode>("week");
+  const [calendarError, setCalendarError] = useState(false);
+  const [calendarRetry, setCalendarRetry] = useState(0);
   const [studentFilter, setStudentFilter] = useState(searchParams.get("filter") === "low" ? "low" : "all");
   const [rangeSessions, setRangeSessions] = useState<CoachSessionRow[]>([]);
   const [scheduleSheetOpen, setScheduleSheetOpen] = useState(false);
@@ -418,31 +420,40 @@ export default function CoachDashboardPage() {
         const me = (await api.coachMe()) as CoachMe;
         setCoach(me);
         setAuthOk(true);
-        await reloadAll(me.id);
+        // [F008][S005] Bootstrap the roster once; calendar effects own their requests.
+        const [pendingRows, paymentRows, studentRows] = await Promise.all([
+          api.coachPendingStudents(me.id), api.coachStudentPayments(me.id), api.coachStudents(me.id)
+        ]);
+        setPending((pendingRows ?? []) as PendingRow[]);
+        setPayments((paymentRows ?? []) as PaymentRow[]);
+        setStudents((studentRows ?? []) as CoachStudentBriefDto[]);
       } catch (e) {
         alertApiError(e);
         setStatus(String(e));
       }
     })();
-  }, [reloadAll]);
+   }, []);
 
   useEffect(() => {
     if (!coach) return;
+    let active = true;
     void Promise.all([
       api.coachSessions(coach.id, { day: selectedDay }) as Promise<CoachSessionRow[]>,
       personalBlocksAsSessions(coach.id, { day: selectedDay })
     ])
-      .then(([rows, personal]) => setDaySessions([...(rows ?? []), ...personal]))
-      .catch((e) => setStatus(String(e)));
-  }, [coach, selectedDay, personalBlocksAsSessions]);
+      .then(([rows, personal]) => { if (active) setDaySessions([...(rows ?? []), ...personal]); })
+      .catch(() => { if (active) setCalendarError(true); });
+    return () => { active = false; };
+  }, [coach, selectedDay, personalBlocksAsSessions, calendarRetry]);
 
   useEffect(() => {
     if (!coach) return;
     // [F008][S005] Load one range covering the mini month and any cross-month visible days.
     const month = monthRange(selectedDay);
-    const visible = calendarMode === "week" ? weekRange(selectedDay) : { from: selectedDay, to: calendarMode === "three-day" ? shiftDay(selectedDay, 2) : selectedDay };
+    const visible = { from: weekRange(selectedDay).from, to: [weekRange(selectedDay).to, shiftDay(selectedDay, 2)].sort().at(-1)! };
     const range = { from: month.from < visible.from ? month.from : visible.from, to: month.to > visible.to ? month.to : visible.to };
     let active = true;
+    setCalendarError(false);
     void Promise.all([
       api.coachSessions(coach.id, { fromDate: range.from, toDate: range.to }) as Promise<CoachSessionRow[]>,
       personalBlocksAsSessions(coach.id, { fromDate: range.from, toDate: range.to })
@@ -451,12 +462,12 @@ export default function CoachDashboardPage() {
         if (active) setRangeSessions([...(rows ?? []), ...personal]);
       })
       .catch(() => {
-        if (active) setRangeSessions([]);
+        if (active) setCalendarError(true);
       });
     return () => {
       active = false;
     };
-  }, [coach, calendarMode, selectedDay, personalBlocksAsSessions]);
+  }, [coach, selectedDay, personalBlocksAsSessions, calendarRetry]);
 
   const pickStudentForSchedule = useCallback(
     async (studentId: number): Promise<"sheet" | "packages" | null> => {
@@ -1203,8 +1214,9 @@ export default function CoachDashboardPage() {
   const schedulePanel = (
     <div className="relative flex flex-col gap-4 pb-8">
       {/* Pending students stay reachable through the student picker (＋ → 待排期). */}
-      <section className="order-1 flex flex-col bg-white p-1 sm:bg-surface sm:order-none sm:rounded-xl sm:border sm:border-ink/10 sm:p-4 sm:shadow-sm">
-        <div className="order-2 mt-4 sm:order-none sm:mt-0">
+      <section className="order-1 flex flex-col rounded-2xl bg-slate-50 p-3 sm:border sm:border-ink/10 sm:p-4">
+        <h1 className="order-first mb-4 text-center text-xl font-bold">課堂</h1>
+        <div className="order-2 mt-5">
         {/* [F008][S005] Selected-day sessions precede the calendar; changing day expands its agenda. */}
         <CoachScheduleDayAgenda
           alwaysOpen
@@ -1229,9 +1241,8 @@ export default function CoachDashboardPage() {
           }
         />
         </div>
-        <div className="order-1 sm:order-none">
-        <h2 className="hidden text-sm font-semibold text-ink sm:block">日曆 · 學員上堂</h2>
-        <p className="mt-1 hidden text-xs text-ink/55 sm:block">行程／日／3 日／週／月 · 點課堂查看詳情</p>
+        <div className="order-1">
+        {calendarError ? <div role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">課堂載入失敗，請檢查網絡後重試。<button type="button" className="ml-2 min-h-11 px-3 underline" onClick={() => setCalendarRetry((value) => value + 1)}>重新載入課堂</button></div> : null}
         <CoachScheduleCalendarNav
           mobileWeekAgenda
           selectedDay={selectedDay}

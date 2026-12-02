@@ -121,14 +121,15 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
   /** [F008][S005] Expose full details without losing the selected calendar period. */
   function open(session: CoachSessionRow) { onSelectDay(session.session_date); setDetail(session); }
   return <div className="space-y-3 bg-white sm:bg-surface" aria-label="教練排程日曆">
+    {mobileWeekAgenda && <div className="grid grid-cols-2 rounded-full bg-slate-200 p-1" aria-label="課堂週月檢視">{([['week', '週'], ['month', '月']] as const).map(([value, label]) => <button type="button" key={value} aria-pressed={mode === value} onClick={() => onModeChange(value)} className={`min-h-11 rounded-full border-0 text-base ${mode === value ? "bg-white font-bold text-ink shadow-sm" : "bg-transparent text-ink/55"}`}>{label}</button>)}</div>}
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto">
-        <button type="button" onClick={() => onNavigate(today)} className="min-h-10 rounded-lg border border-ink/20 px-3 text-sm">今天</button>
-        <button type="button" aria-label="上一段" onClick={() => navigate(-1)} className="min-h-10 rounded-lg border border-ink/15 px-3">‹</button>
-        <button type="button" aria-label="下一段" onClick={() => navigate(1)} className="min-h-10 rounded-lg border border-ink/15 px-3">›</button>
-        <button type="button" aria-label="展開迷你月曆" aria-expanded={monthOpen} onClick={() => setMonthOpen(!monthOpen)} className="min-h-11 min-w-0 flex-1 border-0 bg-transparent px-1 shadow-none text-left text-sm font-semibold">{title} <span aria-hidden="true">{monthOpen ? "▴" : "▾"}</span></button>
+      <div className={mobileWeekAgenda ? "grid w-full grid-cols-[44px_1fr_44px] items-center gap-1" : "flex w-full min-w-0 items-center gap-1 sm:w-auto"}>
+        <button type="button" onClick={() => onNavigate(today)} className={mobileWeekAgenda ? "col-start-2 row-start-2 mx-auto min-h-11 rounded-full border-0 bg-slate-200 px-4 text-sm" : "min-h-10 rounded-lg border border-ink/20 px-3 text-sm"}>今天</button>
+        <button type="button" aria-label="上一段" onClick={() => navigate(-1)} className={mobileWeekAgenda ? "col-start-1 row-start-1 min-h-11 border-0 bg-transparent text-2xl" : "min-h-10 rounded-lg border border-ink/15 px-3"}>‹</button>
+        <button type="button" aria-label="下一段" onClick={() => navigate(1)} className={mobileWeekAgenda ? "col-start-3 row-start-1 min-h-11 border-0 bg-transparent text-2xl" : "min-h-10 rounded-lg border border-ink/15 px-3"}>›</button>
+        <button type="button" aria-label="展開迷你月曆" aria-expanded={monthOpen} onClick={() => setMonthOpen(!monthOpen)} className={mobileWeekAgenda ? "col-start-2 row-start-1 min-h-11 border-0 bg-transparent text-center text-lg font-bold shadow-none" : "min-h-11 min-w-0 flex-1 border-0 bg-transparent px-1 shadow-none text-left text-sm font-semibold"}>{title} <span aria-hidden="true">{monthOpen ? "▴" : "▾"}</span></button>
       </div>
-      <div className="flex w-full rounded-xl border border-ink/15 bg-canvas p-1 sm:w-auto" aria-label="日曆檢視">
+      <div className={`${mobileWeekAgenda ? "hidden sm:flex" : "flex"} w-full rounded-xl border border-ink/15 bg-canvas p-1 sm:w-auto`} aria-label="日曆檢視">
         {([['agenda','行程'],['day','日'],['three-day','3 日'],['week','週'],['month','月']] as const).map(([value,label]) =>
           <button key={value} type="button" aria-pressed={mode === value} onClick={() => onModeChange(value)} className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-semibold ${mode === value ? 'bg-primary text-black' : 'border-transparent bg-transparent text-ink/60 shadow-none'}`}>{label}</button>)}
       </div>
@@ -142,7 +143,7 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
         <span className="flex h-1 gap-0.5" aria-hidden="true">{rows.filter(s => s.session_date === day).slice(0,3).map(s => <span key={s.enrollment_id} className={`h-1 w-1 rounded-full border ${eventClass(s, showCoach)}`} />)}</span>
       </button> : <span key={`blank-${j}`} />)}</div>)}
     </div>}
-    <p className="text-xs text-ink/60">只顯示教練已確認嘅逐堂排程；點課堂查看完整資料。已簽到課堂已鎖定。</p>
+    {!mobileWeekAgenda && <p className="text-xs text-ink/60">只顯示教練已確認嘅逐堂排程；點課堂查看完整資料。已簽到課堂已鎖定。</p>}
     {mobileWeekAgenda && mode === "week" && <div className="grid grid-cols-7 gap-1 rounded-2xl bg-canvas p-2 sm:hidden" aria-label="本週日期">{days.map(day => <button key={day} type="button" aria-pressed={day === selectedDay} onClick={() => onSelectDay(day)} className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border-0 px-0 text-sm ${day === selectedDay ? "bg-primary font-bold text-black" : "bg-transparent text-ink/65"}`}><span>{parseDateKey(day).toLocaleDateString("zh-HK", { weekday: "narrow" })}</span><strong className="text-lg">{parseDateKey(day).getDate()}</strong><span className="text-[10px]">{rows.filter(s => s.session_date === day && !s.personal_block_id).length} 堂</span></button>)}</div>}
     <div className={mobileWeekAgenda && mode === "week" ? "hidden sm:block" : ""}>
     {mode === "agenda" ? <section aria-label="行程清單" className="space-y-5 py-2">

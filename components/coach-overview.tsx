@@ -57,7 +57,7 @@ export default function CoachOverview({ coachId, coachName, students, pendingCou
     {loading ? <p role="status">載入今日課堂…</p> : error ? <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">未能載入課堂，請重新整理頁面。</p> : <>
     <Link href="/coach-portal?tab=schedule" className="block rounded-2xl border border-primary/20 bg-primary/10 p-5">
       <p className="font-semibold">{current ? "目前時段" : "下一堂"}</p>
-      {next ? <><h2 className="mt-2 text-xl font-bold">{next.student_name}</h2><p className="mt-1 text-base tabular-nums">{next.start_time}–{next.end_time} · {next.attendance_status}</p><p className="mt-2 text-sm">{next.course_title} · {sessionBalanceLabel(next) ?? "堂數待更新"}</p></> : <p className="mt-2 text-base">今日暫無下一堂 · 查看課表 →</p>}
+      {next ? <><h2 className="mt-2 text-xl font-bold">{next.student_name}</h2><p className="mt-1 text-base tabular-nums">{next.start_time}–{next.end_time} · {next.attendance_status}</p><p className="mt-2 text-sm">{next.course_title} · {sessionBalanceLabel(next) ?? "堂數待更新"}</p></> : <p className="mt-2 text-base">今日暫無下一堂 · 查看課堂 →</p>}
     </Link>
     <section aria-label="教練課堂摘要" className="grid grid-cols-2 overflow-hidden rounded-2xl border border-ink/10 bg-surface">
       {stats.map(([label, value, unit]) => <Link key={label} href={label === "我的學生" ? "/coach-portal?tab=students" : "/coach-portal?tab=schedule"} className="border-b border-r border-ink/10 p-5"><strong className="text-2xl tabular-nums">{value}</strong><span className="ml-1 text-sm text-ink/55">{unit}</span><p className="mt-1 text-sm text-ink/65">{label}</p></Link>)}

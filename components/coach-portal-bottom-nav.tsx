@@ -27,7 +27,7 @@ const TABS: {
   },
   {
     id: "schedule",
-    label: "課表",
+    label: "課堂",
     href: "/coach-portal?tab=schedule",
     icon: CalendarDays,
     match: (path, tab) => path === "/coach-portal" && tab === "schedule"

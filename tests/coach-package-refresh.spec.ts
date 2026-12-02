@@ -114,17 +114,24 @@ test("iPhone coach dashboard and weekly agenda navigation", async ({ page }) => 
   await page.goto("/coach-portal");
   const nav = page.getByRole("navigation", { name: "教練主要導航" });
   await expect(page.getByRole("heading", { name: "教練工作台", exact: true })).toBeVisible();
-  await expect(nav.getByRole("link")).toHaveText(["儀表板", "課表", "學生", "回顧"]);
+  await expect(nav.getByRole("link")).toHaveText(["儀表板", "課堂", "學生", "回顧"]);
   await expect(nav.getByRole("link", { name: "儀表板" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Balance QA", exact: true })).toBeVisible();
   await expect(page.getByText("15:00–16:00 · 未簽到")).toBeVisible();
   await expect(page.getByText(/本月實拿|累計收入|收入追蹤/)).toHaveCount(0);
-  await nav.getByRole("link", { name: "課表", exact: true }).click();
+  await nav.getByRole("link", { name: "課堂", exact: true }).click();
   const week = page.getByLabel("本週日期", { exact: true });
   await expect(week).toBeVisible();
   await expect(week.getByRole("button")).toHaveCount(7);
   await expect(week.getByRole("button", { pressed: true })).toContainText("1");
   await expect(page.getByText("餘下 8 堂", { exact: true }).filter({ visible: true })).toBeVisible();
+  const cards = page.getByRole("region", { name: "當日課堂", exact: true });
+  await expect(cards.getByText("已排定", { exact: true })).toBeVisible();
+  await expect(cards.getByRole("button", { name: "改期", exact: true })).toHaveCount(0);
+  await cards.getByRole("button", { name: "Balance QA課堂選項" }).click();
+  await expect(cards.getByRole("button", { name: "改期", exact: true })).toBeVisible();
+  await cards.getByRole("button", { name: "Balance QA課堂選項" }).click();
+  await page.screenshot({ path: "../output/coach-mobile-lessons.png" });
   await page.getByRole("button", { name: "展開迷你月曆" }).click();
   await expect(page.getByLabel("迷你月曆", { exact: true })).toBeVisible();
   await nav.getByRole("link", { name: "學生", exact: true }).click();
@@ -135,4 +142,18 @@ test("iPhone coach dashboard and weekly agenda navigation", async ({ page }) => 
   await page.getByRole("link", { name: "付款紀錄／收據", exact: true }).click();
   await expect(page.getByText("Initial package", { exact: true }).filter({ visible: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+/** [F008][S005] View changes must not fetch unrelated data or fail when that transport is unavailable. */
+test("calendar agenda selection reuses loaded data", async ({ page }) => {
+  const state = await fixture(page, 1280);
+  await page.goto("/coach-portal?tab=schedule");
+  await expect(page.getByLabel("教練排程日曆", { exact: true })).toBeVisible();
+  await expect.poll(() => state.reads.students).toBeGreaterThan(0);
+  const reads = { ...state.reads };
+  await page.route("**/api/coach/student-payments**", route => route.abort("failed"));
+  await page.getByRole("button", { name: "行程", exact: true }).click();
+  await expect(page.getByLabel("行程清單", { exact: true })).toBeVisible();
+  await expect(page.getByText(/TypeError|Load Failed|Failed to fetch/)).toHaveCount(0);
+  expect(state.reads).toEqual(reads);
 });
