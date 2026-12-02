@@ -1787,7 +1787,9 @@ export default function AdminStudentDetailPage() {
                 <ul className="divide-y divide-ink/10 rounded-xl border border-ink/10 bg-canvas">
                   {(data.activity_log ?? []).map((a) => (
                     <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-                      <span className="font-medium text-ink">{activityTypeLabel(a.type)}</span>
+                      <span className="font-medium text-ink">{a.type === "checkin" ? "學生簽到（Check-in）" : a.type === "manual_attendance" ? "Master 補登堂數" : activityTypeLabel(a.type)}
+                        {a.course_title && <span className="mt-1 block text-xs font-normal text-ink/65">{a.course_title}{a.session_date ? ` · 上課日期 ${a.session_date}` : ""}</span>}
+                      </span>
                       <time className="text-xs text-ink/55">{fmtDateTime(a.created_at)}</time>
                     </li>
                   ))}

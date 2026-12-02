@@ -1,5 +1,8 @@
 # Zomate Fitness Frontend
 
+`[F003][S005]` Student details → Activity shows check-in time, package and lesson date.
+學生詳情 → 活動紀錄可查看簽到時間、課程及上課日期；補登紀錄獨立標示。
+
 ### [F003][S002] Existing student check-in / 舊生簽到
 Import the old package's total and already-used lessons, then book its remaining lessons.
 Students scan check-in QR, choose their name, select today's package/time from the dropdown and enter that package PIN.

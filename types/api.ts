@@ -460,6 +460,8 @@ export type MemberFull = {
     type: string;
     ref_id?: number | null;
     created_at: string;
+    course_title?: string | null;
+    session_date?: string | null;
   }>;
   course_checkin_pins?: CourseCheckinPinRow[];
   category_enrollments?: CategoryEnrollmentRow[];
