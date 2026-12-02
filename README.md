@@ -22,6 +22,16 @@ See the [user guide](docs/USER_GUIDE.zh-Hant.md#六通知與整合參考) for ch
 
 ## Local run
 
+### [F004][S002] Student courses / 學生課程
+
+Student details separate current courses from completed and removed courses. Click a course
+title to load its actual booking dates and attendance; unscheduled lessons have no invented dates.
+Renewals, paper-ledger management and uploaded receipts are collapsed to keep the page focused.
+
+學生詳情分為「現有課程」及「過往課程記錄」；點擊課程名稱查看逐堂日期、已簽到、
+未簽到及已取消狀態，未安排的堂數顯示待排課。舊帳已上堂數另列，不虛構簽到日期。
+驗證：`npx playwright test tests/student-course-history.spec.ts`。
+
 1. Copy `.env.example` to `.env.local`.
 2. Install dependencies and start:
 

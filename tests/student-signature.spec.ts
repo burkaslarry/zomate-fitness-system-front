@@ -95,7 +95,8 @@ test("admin sees imported category package progress", async ({ page }) => {
     return route.fulfill({ json: [] });
   });
   await page.goto("/admin/students/404");
-  await page.getByRole("button", { name: "課程記錄" }).click();
+  await page.getByRole("button", { name: "現有課程", exact: true }).click();
+  await page.getByText("課程帳面及分期管理", { exact: true }).click();
   await expect(page.getByText("已上 17 堂 · 剩 13 堂")).toBeVisible();
   await expect(page.getByText("未包括其他簽到或扣堂", { exact: false })).toBeVisible();
 });
@@ -121,7 +122,7 @@ test("admin sees per-course progress for concurrent packages", async ({ page }) 
     return route.fulfill({ json: [] });
   });
   await page.goto("/admin/students/405");
-  await page.getByRole("button", { name: "課程記錄" }).click();
+  await page.getByRole("button", { name: "現有課程", exact: true }).click();
   await expect(page.getByText("已上 6 堂，剩 14 堂")).toBeVisible();
   await expect(page.getByText("已上 2 堂，剩 8 堂")).toBeVisible();
 });

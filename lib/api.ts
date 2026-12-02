@@ -406,6 +406,9 @@ export const csvUrl = {
 };
 
 export const api = {
+  /** [F003][S005] Authenticated, student-bound per-course attendance history. */
+  studentCourseLessons: (studentId: number, courseId: number) =>
+    request(`/api/admin/students/${studentId}/courses/${courseId}/lessons`),
   login: (payload: { username: string; password: string }) =>
     request("/api/auth/login", { method: "POST", body: JSON.stringify(payload) }),
   me: () => request("/api/auth/me"),

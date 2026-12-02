@@ -14,6 +14,7 @@ import BackendShell from "../../../../components/backend-shell";
 import { SignaturePad, type SignaturePadHandle } from "../../../../components/onboarding/signature-pad";
 import PaymentRecordsTable from "../../../../components/payment-records-table";
 import WhatsAppButton from "../../../../components/whatsapp-button";
+import CourseLessonHistory from "../../../../components/course-lesson-history";
 import { alertApiError, api, apiAssetUrl } from "../../../../lib/api";
 import { getAuthSession } from "../../../../lib/auth";
 import { openWhatsAppLink } from "../../../../lib/whatsapp-utils";
@@ -42,7 +43,7 @@ function medicalStatusLabel(status: string | undefined): string {
   return "毋須";
 }
 
-const tabs = ["資料", "課程記錄", "付款紀錄", "活動紀錄"] as const;
+const tabs = ["資料", "現有課程", "過往課程記錄", "付款紀錄", "活動紀錄"] as const;
 
 type CatRow = { id: number; name: string; is_deleted?: boolean };
 
@@ -175,6 +176,8 @@ export default function AdminStudentDetailPage() {
   const [confirmedPin, setConfirmedPin] = useState<{ label: string; pin: string } | null>(null);
   /** [F004][S002] Visible Y/N — removed packages stay readable so their payment records never disappear. */
   const [showDeletedPackages, setShowDeletedPackages] = useState(false);
+  /** [F003][S005] Expand one course's actual lesson history on demand. */
+  const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [receiptUploadSuccess, setReceiptUploadSuccess] = useState<{
     isInstallment: boolean;
@@ -618,7 +621,7 @@ export default function AdminStudentDetailPage() {
   }
 
   function focusReceiptUploadSection() {
-    setTab("課程記錄");
+    setTab("現有課程");
     openReceiptModal();
   }
 
@@ -750,7 +753,7 @@ export default function AdminStudentDetailPage() {
     categoryName: string;
     installmentPlanId: number;
   }) {
-    setTab("課程記錄");
+    setTab("現有課程");
     openReceiptModal({ ...payload, kind: "category" });
   }
 
@@ -761,7 +764,7 @@ export default function AdminStudentDetailPage() {
     installmentNo: number,
     legacyPlanId?: number | null
   ) {
-    setTab("課程記錄");
+    setTab("現有課程");
     // [F004][S002] Old package proofs attach to the category plan period, not a course segment.
     if (legacyPlanId) {
       setReceiptInstallmentCtx({
@@ -839,6 +842,11 @@ export default function AdminStudentDetailPage() {
   }, [receiptModalOpen, receiptUploadSuccess]);
 
   const pins = data?.course_checkin_pins ?? [];
+  /** [F004][S002] Completion uses this course's credit consumption, never a guessed expiry date. */
+  const visiblePins = pins.filter(p => {
+    const past = p.deleted || (p.total_lessons != null && (p.lessons_attended ?? 0) >= p.total_lessons);
+    return tab === "過往課程記錄" ? past : !past;
+  });
   const catEnr = data?.category_enrollments ?? [];
   const duoPartnerReadOnly = catEnr.some((row) => row.duo?.read_only === true);
   const duoPrimaryRows = catEnr.filter((row) => row.duo?.role === "primary");
@@ -991,8 +999,8 @@ export default function AdminStudentDetailPage() {
                   <dt className="text-xs text-ink/50">簽到</dt>
                   <dd className="text-sm text-ink/80">
                     {pins.length > 0
-                      ? "使用「課程記錄」內每個課程嘅課堂 PIN 簽到（唔再用帳戶級 PIN）。"
-                      : "報讀開課後會獲派課堂 PIN；見「課程記錄」。"}
+                      ? "使用「現有課程」內每個課程嘅課堂 PIN 簽到。"
+                      : "報讀開課後會獲派課堂 PIN；見「現有課程」。"}
                   </dd>
                 </div>
                 <div>
@@ -1185,8 +1193,10 @@ export default function AdminStudentDetailPage() {
               </div>
             </div>
           )}
-          {tab === "課程記錄" && data && (
+          {(tab === "現有課程" || tab === "過往課程記錄") && data && (
             <div className="space-y-8">
+              {tab === "現有課程" && <details className="rounded-xl border border-ink/10 p-4">
+                <summary className="cursor-pointer text-sm font-semibold">堂數總覽</summary>
               <div className="rounded-xl border border-ink/10 bg-canvas p-4">
                 <h3 className="text-sm font-semibold text-ink">堂數總覽</h3>
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -1228,8 +1238,11 @@ export default function AdminStudentDetailPage() {
                   </p>
                 )}
               </div>
+              </details>}
 
-              <div>
+              {tab === "過往課程記錄" && <details className="rounded-xl border border-ink/10 p-4">
+                <summary className="cursor-pointer text-sm font-semibold">報課／續會登記紀錄</summary>
+              <div className="mt-3">
                 <h3 className="mb-3 text-sm font-semibold text-ink">Package／續會紀錄</h3>
                 {packages.length === 0 ? (
                   <p className="text-sm text-ink/55">暫無續會／套餐登記紀錄。</p>
@@ -1265,11 +1278,12 @@ export default function AdminStudentDetailPage() {
                   </ul>
                 )}
               </div>
+              </details>}
 
               <div>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-ink">Package 進度（已開課程）</h3>
-                  <label className="inline-flex items-center gap-1.5 text-xs text-ink/60" title="已移除嘅 package 仍可查看 PIN 及付款紀錄">
+                  <h3 className="text-sm font-semibold text-ink">{tab === "現有課程" ? "現有課程" : "已完成／已移除課程"}</h3>
+                  {tab === "過往課程記錄" && <label className="inline-flex items-center gap-1.5 text-xs text-ink/60" title="已移除嘅 package 仍可查看 PIN 及付款紀錄">
                     <input
                       type="checkbox"
                       className="rounded border-ink/20"
@@ -1277,15 +1291,15 @@ export default function AdminStudentDetailPage() {
                       onChange={(event) => setShowDeletedPackages(event.target.checked)}
                     />
                     顯示已移除（Visible Y／N）
-                  </label>
+                  </label>}
                 </div>
-                {pins.length === 0 ? (
+                {visiblePins.length === 0 ? (
                   <p className="text-sm text-ink/55">
-                    尚未經「Course 套餐開課」加入任何課程。種類入帳唔會自動出現喺度。
+                    {tab === "現有課程" ? "暫無現有課程。" : "暫無過往課程。"}
                   </p>
                 ) : (
                   <ul className="grid gap-3 lg:grid-cols-2">
-                    {pins.map((p) => (
+                    {visiblePins.map((p) => (
                       <li
                         key={`${p.course_id}-${p.checkin_pin}`}
                         className={`rounded-lg border px-4 py-3 text-sm ${
@@ -1295,13 +1309,19 @@ export default function AdminStudentDetailPage() {
                         }`}
                       >
                         <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-ink">
-                          {p.course_title}
+                          <button type="button" className="text-left underline decoration-primary/40 underline-offset-4"
+                            aria-expanded={expandedCourseId === p.course_id}
+                            onClick={() => setExpandedCourseId(current => current === p.course_id ? null : p.course_id)}>
+                            {p.course_title} · 查看逐堂記錄
+                          </button>
                           {p.deleted ? (
                             <span className="rounded-full border border-ink/20 bg-ink/5 px-2 py-0.5 text-[11px] font-medium text-ink/60">
                               已移除 · 只讀
                             </span>
                           ) : null}
                         </div>
+                        {expandedCourseId === p.course_id && <CourseLessonHistory studentId={data.profile.id}
+                          courseId={p.course_id} total={Number(p.total_lessons) || 0} prior={p.legacy_prior_lessons ?? 0} />}
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink/65">
                           {isAdmin && !p.deleted ? (
                             <>
@@ -1490,7 +1510,9 @@ export default function AdminStudentDetailPage() {
                 )}
               </div>
 
-              <div className="rounded-xl border border-primary/35 bg-primary/5 p-4">
+              {tab === "現有課程" && isAdmin && <details className="rounded-xl border border-primary/35 bg-primary/5 p-4">
+                <summary className="cursor-pointer text-sm font-semibold">新增／調整舊課程</summary>
+              <div className="mt-3">
                 <h3 className="mb-3 text-sm font-semibold text-ink">從課程種類入帳堂數（Admin）</h3>
                 <p className="mb-3 text-xs text-ink/60">
                   選擇種類及總堂數；如該種類已存在會調整堂數差額。會建立分期計劃（期數可自由填寫，不可多於總堂數）。
@@ -1621,8 +1643,11 @@ export default function AdminStudentDetailPage() {
                   </div>
                 </div>
               </div>
+              </details>}
 
-              <div>
+              <details className="rounded-xl border border-ink/10 p-4">
+                <summary className="cursor-pointer text-sm font-semibold">課程帳面及分期管理</summary>
+              <div className="mt-3">
                 <h3 className="mb-3 text-sm font-semibold text-ink">種類報讀紀錄（帳面）· 分期</h3>
                 {duoPrimaryRows.length > 0 ? (
                   <div className="mb-3 flex flex-wrap gap-2">
@@ -1668,8 +1693,11 @@ export default function AdminStudentDetailPage() {
                   </ul>
                 )}
               </div>
+              </details>
 
-              <div>
+              <details className="rounded-xl border border-ink/10 p-4">
+                <summary className="cursor-pointer text-sm font-semibold">收據／上傳憑證</summary>
+              <div className="mt-3">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="text-sm font-semibold text-ink">收據／上傳憑證</h3>
@@ -1717,6 +1745,7 @@ export default function AdminStudentDetailPage() {
                   </ul>
                 )}
               </div>
+              </details>
             </div>
           )}
           {tab === "付款紀錄" && data && (
