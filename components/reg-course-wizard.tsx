@@ -603,7 +603,6 @@ export default function RegCourseWizard({
         }>;
       };
       const enr = courseRes.enrollments?.[0];
-      const balanceRes = (await api.memberLookupByPhone(member.phone)) as MemberProfile;
       // [F002][S003] Coach must not see student check-in PIN — only staff / student surfaces show it.
       const hidePin = mode === "coach";
       setPurchaseSummary({
@@ -615,7 +614,7 @@ export default function RegCourseWizard({
         amountPaid: firstInstallmentAmount,
         totalAmount,
         approvedMessage: hidePin ? "" : (courseRes.payment_whatsapp?.student?.message ?? ""),
-        remainingBalance: balanceRes.lesson_balance,
+        remainingBalance: lessons - alreadyTaken,
         paymentMethod: method,
         coachName: selectedCoach?.full_name ?? "—",
         branchName: selectedBranch?.name ?? "—",
