@@ -12,6 +12,9 @@ A single eligible lesson is selected automatically; completed lessons/packages a
 
 ### [F008][S005] Coach mobile workspace / 教練手機工作台 (2026-12-02)
 
+`[F008][S005]` Scheduled lesson cards show lesson order (第 1/10 堂 through 第 10/10 堂), independent of the package's current remaining balance. Student/package summaries retain remaining credits.
+排程課堂卡按每堂次序顯示「第 1/10 堂」至「第 10/10 堂」，不隨目前餘額變成 0/10；學生及 Package 摘要保留餘下堂數。
+
 `[F003][S005]` Student payments show package, branch, course amount, confirmed received amount and payment dates. Package cards include branch and money; coach package balances use remaining/purchased (5/10), including original imported paper lessons only in the original package total.
 學生收費頁顯示 package、分店、課程金額、已確認收款及付款日期；Package 卡補充分店和金額，教練各 package 餘額統一以 5/10 顯示（剩餘／總購買堂數），舊帳已上堂數只計入原有 package。
 

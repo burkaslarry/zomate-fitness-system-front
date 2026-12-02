@@ -39,10 +39,11 @@ export type CoachSessionRow = {
   personal_block_id?: number | null;
 };
 
-/** [F008][S005] Missing balances stay unknown; never infer credits from booking order. */
+/** [F008][S005] Calendar cards show the scheduled lesson ordinal, independent of current balance. */
 export function sessionBalanceLabel(session: CoachSessionRow): string | null {
-  if (session.personal_block_id || session.remaining_lessons == null) return null;
-  return `餘下 ${session.remaining_lessons}/${session.total_lessons ?? "—"} 堂`;
+  if (session.personal_block_id) return null;
+  if (session.lesson_no == null || session.total_lessons == null) return "堂次未記錄";
+  return `第 ${session.lesson_no}/${session.total_lessons} 堂`;
 }
 
 /** [F003][S005] Imported paper attendance belongs in the display total, never in remaining credits. */

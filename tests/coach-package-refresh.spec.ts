@@ -124,7 +124,7 @@ test("iPhone coach dashboard and weekly agenda navigation", async ({ page }) => 
   await page.route("**/api/coach/sessions**", route => route.fulfill({ json: [{
     enrollment_id: 22, student_id: 404, student_name: "Balance QA", student_phone: "90000001",
     session_date: "2026-12-01", start_time: "15:00", end_time: "16:00", course_title: "QA Yoga",
-    coach_time_confirmed: true, attendance_status: "未簽到", remaining_lessons: 8, branch_name: "QA",
+    coach_time_confirmed: true, attendance_status: "未簽到", remaining_lessons: 0, lesson_no: 2, total_lessons: 10, branch_name: "QA",
   }] }));
   await page.goto("/coach-portal");
   const nav = page.getByRole("navigation", { name: "教練主要導航" });
@@ -139,7 +139,7 @@ test("iPhone coach dashboard and weekly agenda navigation", async ({ page }) => 
   await expect(week).toBeVisible();
   await expect(week.getByRole("button")).toHaveCount(7);
   await expect(week.getByRole("button", { pressed: true })).toContainText("1");
-  await expect(page.getByText("餘下 8/— 堂", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("第 2/10 堂", { exact: true }).filter({ visible: true })).toBeVisible();
   const cards = page.getByRole("region", { name: "當日課堂", exact: true });
   await expect(cards.getByText("已排定", { exact: true })).toBeVisible();
   await expect(cards.getByRole("button", { name: "改期", exact: true })).toHaveCount(0);
@@ -213,6 +213,21 @@ test("phone month date pushes daily events", async ({ page }) => {
 });
 
 /** [F003][S005] Legacy purchased totals, branch and actual confirmed payment facts remain visible. */
+test("calendar lessons keep their ordinal after package balance reaches zero", async ({ page }) => {
+  await fixture(page, 390);
+  await page.route("**/api/coach/sessions**", route => route.fulfill({ json: [1, 2, 10].map(lesson => ({
+    enrollment_id: 22 + lesson, student_id: 404, student_name: `Lesson ${lesson}`, session_date: "2026-12-01",
+    start_time: `${String(lesson + 8).padStart(2, "0")}:00`, end_time: `${String(lesson + 9).padStart(2, "0")}:00`,
+    course_title: "QA Yoga", coach_time_confirmed: true, attendance_status: "已簽到", remaining_lessons: 0,
+    lesson_no: lesson, total_lessons: 10, branch_code: "TST"
+  })) }));
+  await page.goto("/coach-portal?tab=schedule");
+  const cards = page.getByRole("region", { name: "當日課堂", exact: true });
+  for (const lesson of [1, 2, 10]) await expect(cards.getByText(`第 ${lesson}/10 堂`, { exact: true })).toBeVisible();
+  await expect(cards.getByText("第 0/10 堂", { exact: true })).toHaveCount(0);
+});
+
+/** [F003][S005] Payment amounts and original package capacity remain independent of calendar ordinals. */
 test("student package shows original ten lessons and payment history", async ({ page }) => {
   await fixture(page, 390);
   await page.route("**/api/coach/students?**", route => route.fulfill({ json: [{ student_id: 404, packages: [{ enrollment_id: 22, course_title: "舊 package", branch_code: "TST", total_lessons: 1, legacy_prior_lessons: 9, used_lessons: 0, remaining_lessons: 1, amount_total: 6000, amount_paid: 3000 }] }] }));
