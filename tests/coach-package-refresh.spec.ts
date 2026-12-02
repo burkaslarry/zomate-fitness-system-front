@@ -132,9 +132,10 @@ test("iPhone coach dashboard and weekly agenda navigation", async ({ page }) => 
   await expect(cards.getByRole("button", { name: "改期", exact: true })).toBeVisible();
   await cards.getByRole("button", { name: "Balance QA課堂選項" }).click();
   await page.screenshot({ path: "../output/coach-mobile-lessons.png" });
-  await page.getByRole("button", { name: "展開迷你月曆" }).click();
-  await expect(page.getByLabel("迷你月曆", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "月", exact: true }).click();
+  await expect(page.getByLabel("完整月曆", { exact: true })).toBeVisible();
   await nav.getByRole("link", { name: "學生", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "我的學生", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Balance QA/ })).toContainText("剩 8 堂");
   await page.getByRole("button", { name: "快上完", exact: true }).click();
   await expect(page.getByRole("button", { name: /Balance QA/ })).toHaveCount(0);
@@ -145,15 +146,22 @@ test("iPhone coach dashboard and weekly agenda navigation", async ({ page }) => 
 });
 
 /** [F008][S005] View changes must not fetch unrelated data or fail when that transport is unavailable. */
-test("calendar agenda selection reuses loaded data", async ({ page }) => {
+test("desktop lessons show calendar only in month mode and reuse loaded data", async ({ page }) => {
   const state = await fixture(page, 1280);
   await page.goto("/coach-portal?tab=schedule");
   await expect(page.getByLabel("教練排程日曆", { exact: true })).toBeVisible();
   await expect.poll(() => state.reads.students).toBeGreaterThan(0);
   const reads = { ...state.reads };
   await page.route("**/api/coach/student-payments**", route => route.abort("failed"));
-  await page.getByRole("button", { name: "行程", exact: true }).click();
-  await expect(page.getByLabel("行程清單", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("本週日期", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("每週時間表", { exact: true })).toBeHidden();
+  await expect(page.getByRole("region", { name: "當日課堂", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "行程", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "月", exact: true }).click();
+  await expect(page.getByLabel("完整月曆", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "週", exact: true }).click();
+  await expect(page.getByLabel("完整月曆", { exact: true })).toBeHidden();
+  await expect(page.getByLabel("本週日期", { exact: true })).toBeVisible();
   await expect(page.getByText(/TypeError|Load Failed|Failed to fetch/)).toHaveCount(0);
   expect(state.reads).toEqual(reads);
 });

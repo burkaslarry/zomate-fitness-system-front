@@ -12,6 +12,9 @@ A single eligible lesson is selected automatically; completed lessons/packages a
 
 ### [F008][S005] Coach mobile workspace / 教練手機工作台 (2026-12-02)
 
+Coach Lessons tab: on every screen size, Week shows the seven-day selector and selected-day student lesson list; only Month shows the calendar. The extra agenda/day/three-day controls are excluded from this tab. Shared admin calendar views remain unchanged.
+教練「課堂」分頁：所有螢幕尺寸統一，週只顯示七日日期列及所選日期學生課堂清單；只有月才顯示月曆。此分頁不顯示行程／日／3日選項；管理員共用日曆維持原有視圖。
+
 Mobile lesson update: the tab is named 課堂. Week/month controls precede date selection and daily cards (time, student, package balance, attendance, overflow actions). Changing calendar views reuses loaded sessions and never reboots authentication or reloads payments/students. Failed range requests retain data and expose an explicit retry.
 手機課堂更新：底部分頁改稱「課堂」，按參考圖採用週／月選擇、七日日期列及當日卡片；改期／取消收進「⋯」。切換視圖不重啟登入或重載付款／學生資料；載入失敗保留已有資料並提供重試。
 
