@@ -406,6 +406,9 @@ export const csvUrl = {
 };
 
 export const api = {
+  /** [F003][S005] Master-only correction of a manually entered attendance date. */
+  updateCourseAttendanceDate: (courseId: number, attendanceId: number, payload: { session_date: string; reason: string }) =>
+    request(`/api/admin/courses/${courseId}/attendance/${attendanceId}/date`, { method: "PATCH", body: JSON.stringify(payload) }),
   /** [F003][S005] Authenticated, student-bound per-course attendance history. */
   studentCourseLessons: (studentId: number, courseId: number) =>
     request(`/api/admin/students/${studentId}/courses/${courseId}/lessons`),
@@ -819,7 +822,7 @@ export const api = {
   courseLessonCounts: (courseId: number) =>
     request(`/api/admin/courses/${courseId}/lesson-counts`, { cache: "no-store" }),
   /** [F004][S002] Correct course counts with server authorization and ledger audit. */
-  updateCourseLessonCounts: (courseId: number, payload: { attended_lessons: number; reason?: string }) =>
+  updateCourseLessonCounts: (courseId: number, payload: { attended_lessons: number; total_lessons?: number; reason?: string }) =>
     request(`/api/admin/courses/${courseId}/lesson-counts`, { method: "PATCH", body: JSON.stringify(payload) }),
   markCourseInstallmentPaid: (courseId: number, payload: { student_id: number; installment_no: number; deduct_lessons?: number }) =>
     request(`/api/admin/courses/${courseId}/installment-paid`, {

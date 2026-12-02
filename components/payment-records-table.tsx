@@ -676,7 +676,7 @@ export default function PaymentRecordsTable({
                 <div className="flex gap-2"><button type="submit" disabled={editBusy} className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold">{editBusy ? "儲存中…" : "儲存修改"}</button><button type="button" disabled={editBusy} onClick={() => setEditing(false)} className="min-h-11 rounded-lg border px-4 text-sm">取消編輯</button></div>
               </form> : null}
               {/* [F004][S002] Explicit ADMIN-only package corrections, independent of payment confirmation. */}
-              {canConfirmPayment && getAuthSession()?.role === "ADMIN" && detailRow.attended_lessons != null && detailRow.remaining_lessons != null ? (
+              {canConfirmPayment && getAuthSession()?.isMasterAdmin === true && detailRow.attended_lessons != null && detailRow.remaining_lessons != null ? (
                 <form className="mt-3 space-y-2 rounded-lg border border-ink/15 p-3" onSubmit={(event) => { event.preventDefault(); void savePackageCounts(); }}>
                   <p className="text-sm font-semibold">修改此 package 堂數</p>
                   <div className="grid grid-cols-2 gap-2">
@@ -785,10 +785,10 @@ export default function PaymentRecordsTable({
               ) : null}
 
               {/* [F004][S002] Initial deduction is optional and applies only to first-period confirmation. */}
-              {canConfirmPayment && getAuthSession()?.role === "ADMIN" && (detailRow.installment_no ?? 1) === 1 && canConfirmPaymentRow(detailRow, Boolean(noDocumentById[detailRow.id])) ? (
+              {canConfirmPayment && getAuthSession()?.isMasterAdmin === true && (detailRow.installment_no ?? 1) === 1 && canConfirmPaymentRow(detailRow, Boolean(noDocumentById[detailRow.id])) ? (
                 <label className="mt-3 block text-sm">確認付款時扣除首幾堂
                   <input aria-label="確認付款扣除堂數" type="number" min="0" step="1" required value={deductLessons} disabled={confirmBusy || countBusy} onChange={(event) => setDeductLessons(event.target.value)} className="mt-1 w-full rounded-lg border border-ink/20 p-2" />
-                  <span className="mt-1 block text-xs text-ink/60">只適用首期確認。預設 0，不扣堂；填寫 N 會記錄已上首 N 堂並扣減餘額。</span>
+                  <span className="mt-1 block text-xs text-ink/60">只限 Master、首期確認。預設 0，不扣堂；扣堂後請到學生課程逐堂記錄核對並修正實際上課日期。</span>
                 </label>
               ) : null}
               <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-ink/[0.06] pt-4">

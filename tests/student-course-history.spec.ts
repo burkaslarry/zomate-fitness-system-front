@@ -53,3 +53,46 @@ test("current and completed courses separate; lesson details stay scoped and rea
   await expect(page.getByText("顯示已移除課程（Visible  Removed Courses）", { exact: true })).toBeVisible();
   expect(writes).toEqual([]);
 });
+
+test("Master edits package counts and corrects the manual first-lesson date", async ({ page }) => {
+  /** [F004][S002] Synthetic Master session exercises both audited mutations without production writes. */
+  await page.addInitScript(() => localStorage.setItem("zomate_auth_session", JSON.stringify({ token: "master-test", username: "masterzoe", role: "ADMIN", isMasterAdmin: true })));
+  let attended = 1;
+  let total = 10;
+  let lessonDate = "2026-12-01";
+  await page.route("**/api/**", async route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith("/auth/me")) return route.fulfill({ json: { username: "masterzoe", role: "ADMIN", is_master_admin: true } });
+    if (path === "/api/members/by-id/404/full") return route.fulfill({ json: {
+      profile: { id: 404, full_name: "Master QA", phone: "90000000", lesson_balance: total - attended },
+      packages: [], receipts: [], activity_log: [], category_enrollments: [],
+      course_checkin_pins: [{ course_id: 51, course_title: "Master course", total_lessons: total, lessons_attended: attended, checkin_pin: "12345" }],
+    } });
+    if (path.endsWith("/lesson-counts")) {
+      if (request.method() === "PATCH") { const body = request.postDataJSON(); attended = body.attended_lessons; total = body.total_lessons; expect(body.reason).toBe("Correct package"); }
+      return route.fulfill({ json: { attended_lessons: attended, total_lessons: total } });
+    }
+    if (path.endsWith("/attendance/91/date")) {
+      const body = request.postDataJSON(); expect(body.reason).toBe("Actual visit"); lessonDate = body.session_date;
+      return route.fulfill({ json: { ok: true } });
+    }
+    if (path.endsWith("/courses/51/lessons")) return route.fulfill({ json: { lessons: [{ date: lessonDate, status: "已簽到", attended_at: null, start_time: null, end_time: null, manual: true, attendance_id: 91 }] } });
+    return route.fulfill({ json: [] });
+  });
+  await page.goto("/admin/students/404");
+  await page.getByRole("button", { name: "現有課程", exact: true }).click();
+  await page.getByRole("button", { name: /Master course · 查看/ }).click();
+  await page.getByLabel("課程總堂數", { exact: true }).fill("12");
+  await page.getByLabel("課程已上堂數", { exact: true }).fill("2");
+  await page.getByLabel("修改原因", { exact: true }).fill("Correct package");
+  await page.getByRole("button", { name: "儲存堂數", exact: true }).click();
+  await expect(page.getByLabel("課程總堂數", { exact: true })).toHaveValue("12");
+  await expect(page.getByLabel("修改原因", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("button", { name: "修正日期", exact: true })).toBeEnabled();
+  await page.getByLabel("實際上課日期").fill("2026-11-30");
+  await page.getByLabel("日期修改原因").fill("Actual visit");
+  await page.getByRole("button", { name: "修正日期", exact: true }).click();
+  await expect(page.getByLabel("實際上課日期")).toHaveValue("2026-11-30");
+  expect(attended).toBe(2);
+});

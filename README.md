@@ -24,6 +24,10 @@ See the [user guide](docs/USER_GUIDE.zh-Hant.md#六通知與整合參考) for ch
 
 ### [F004][S002] Student courses / 學生課程
 
+Master can expand a course to edit total/attended lesson counts and correct manual attendance dates.
+Only Master may make these audited corrections; regular staff can read the history.
+Master 點擊課程可修改總堂／已上堂數及補登日期，須填修改原因；一般職員只可查看。
+
 Student details separate current courses from completed and removed courses. Click a course
 title to load its actual booking dates and attendance; unscheduled lessons have no invented dates.
 Renewals, paper-ledger management and uploaded receipts are collapsed to keep the page focused.

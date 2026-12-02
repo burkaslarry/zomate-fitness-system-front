@@ -196,6 +196,8 @@ export default function AdminStudentDetailPage() {
   const [transferCoachPick, setTransferCoachPick] = useState<Record<number, number | "">>({});
   const [transferBranchPick, setTransferBranchPick] = useState<Record<number, number | "">>({});
   const isAdmin = getAuthSession()?.role === "ADMIN";
+  /** [F004][S002] Only Master can edit existing package lesson totals and imported attendance. */
+  const isMaster = getAuthSession()?.isMasterAdmin === true || ["masterzoe", "masterfung"].includes(getAuthSession()?.username.toLowerCase() ?? "");
   const studentId = decodeURIComponent(params.hkid);
 
   /**
@@ -1329,7 +1331,7 @@ export default function AdminStudentDetailPage() {
                           ) : null}
                         </div>
                         {expandedCourseId === p.course_id && <CourseLessonHistory studentId={data.profile.id}
-                          courseId={p.course_id} total={Number(p.total_lessons) || 0} prior={p.legacy_prior_lessons ?? 0} />}
+                          courseId={p.course_id} total={Number(p.total_lessons) || 0} prior={p.legacy_prior_lessons ?? 0} onUpdated={reload} />}
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink/65">
                           {isAdmin && !p.deleted ? (
                             <>
@@ -1518,7 +1520,7 @@ export default function AdminStudentDetailPage() {
                 )}
               </div>
 
-              {tab === "現有課程" && isAdmin && <details className="rounded-xl border border-primary/35 bg-primary/5 p-4">
+              {tab === "現有課程" && isMaster && <details className="rounded-xl border border-primary/35 bg-primary/5 p-4">
                 <summary className="cursor-pointer text-sm font-semibold">新增／調整舊課程</summary>
               <div className="mt-3">
                 <h3 className="mb-3 text-sm font-semibold text-ink">從課程種類入帳堂數（Admin）</h3>
