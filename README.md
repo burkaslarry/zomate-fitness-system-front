@@ -1,5 +1,12 @@
 # Zomate Fitness Frontend
 
+### [F003][S002] Existing student check-in / 舊生簽到
+Import the old package's total and already-used lessons, then book its remaining lessons.
+Students scan check-in QR, choose their name, select today's package/time from the dropdown and enter that package PIN.
+A single eligible lesson is selected automatically; completed lessons/packages are excluded.
+舊生先填舊 package 總堂及已上堂數，再排剩餘課堂。學生掃簽到 QR → 揀姓名 → 揀今日課程／時間 → 輸入該課程 PIN。
+當日只有一堂會自動選擇；已簽到或已用完的課程不會再提供選擇。續約另開新 package，保留舊課程歷史。
+
 ### [F008][S005] Coach calendar / 教練日曆
 Calendar blocks show the current package's remaining lesson credits (including zero and half lessons).
 The selected month cell has a darker highlight; tap anywhere in its empty area to select the date.

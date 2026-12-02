@@ -165,7 +165,11 @@ export default function StudentCheckinPage() {
     (async () => {
       try {
         const rows = (await api.studentTodayLessons(selected.id)) as TodayLesson[];
-        if (!cancelled) setTodayLessons(rows);
+        if (!cancelled) {
+          // [F003][S002] One eligible lesson auto-selects; multiple lessons require an explicit choice.
+          setTodayLessons(rows);
+          setSelectedLesson(rows.length === 1 ? rows[0] : null);
+        }
       } catch {
         if (!cancelled) setTodayLessons([]);
       } finally {
@@ -190,6 +194,7 @@ export default function StudentCheckinPage() {
     try {
       const res = (await api.checkin({
         student_id: selected.id,
+        course_id: selectedLesson.course_id,
         pin_code: pin.trim()
       })) as { student?: { lesson_balance?: number }; branch_name?: string | null };
       const bal = res.student?.lesson_balance;
@@ -375,6 +380,18 @@ export default function StudentCheckinPage() {
                   <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-800">
                     {selected.full_name} 今日沒有課堂要上
                   </p>
+                )}
+                {!todayLessonsLoading && todayLessons.length > 0 && (
+                  <label className="block text-sm font-medium text-slate-900">選擇今日課堂 / Package
+                    {/* [F003][S002] Same-day packages remain separately selectable before entering PIN. */}
+                    <select aria-label="選擇今日課堂 / Package" className="mt-1 w-full rounded border border-slate-300 bg-white p-3" value={selectedLesson?.course_id ?? ""} onChange={event => {
+                      setSelectedLesson(todayLessons.find(lesson => lesson.course_id === Number(event.target.value)) ?? null);
+                      setPin(""); setStatus(""); setPinPadError(false);
+                    }}>
+                      <option value="">請選擇今日要簽到的課堂</option>
+                      {todayLessons.map(lesson => <option key={lesson.course_id} value={lesson.course_id}>{lesson.title} · {formatLessonWindow(lesson.scheduled_start, lesson.scheduled_end)} · {lesson.coach_name}</option>)}
+                    </select>
+                  </label>
                 )}
                 {!todayLessonsLoading && todayLessons.length > 0 && (
                   <ul className="max-h-48 space-y-1 overflow-y-auto rounded border border-slate-200 p-1">

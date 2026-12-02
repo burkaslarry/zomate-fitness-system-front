@@ -665,7 +665,7 @@ export const api = {
   trialPurchase: (payload: unknown) =>
     request("/api/trial-purchase", { method: "POST", body: JSON.stringify(payload) }),
   /** Redeem lesson: exactly one of `phone` or `student_id` plus `pin_code`. */
-  checkin: (payload: { pin_code: string; phone?: string; student_id?: number }) =>
+  checkin: (payload: { pin_code: string; phone?: string; student_id?: number; course_id?: number }) =>
     request("/api/checkin", { method: "POST", body: JSON.stringify(payload) }),
   studentSearch: (q: string) =>
     request(`/api/public/student-search?q=${encodeURIComponent(q)}`),
