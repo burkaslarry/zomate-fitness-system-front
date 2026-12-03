@@ -223,6 +223,14 @@ export default function AdminPage() {
       label: "簽到總數",
       value: checkinsTotal
     },
+    // [F004][S001] Fill the fourth mobile KPI slot with the actionable confirmation queue.
+    {
+      kind: "number",
+      label: "待 Admin 確認付款",
+      value: summaryValue(summary, ["pending_payment_confirmations"]),
+      href: "/admin/payments?status=pending_confirmation",
+      linkLabel: "查看待確認付款"
+    },
     {
       kind: "ratio",
       label: "分期付款學生",

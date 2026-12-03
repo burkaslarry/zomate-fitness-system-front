@@ -1,5 +1,11 @@
 # Zomate Fitness Frontend
 
+### [F004][S001] Pending payment confirmation / 待確認付款
+
+Admin homepage always shows the pending-confirmation count, including zero, with a link to `/admin/payments?status=pending_confirmation`. The payment page opens with the existing confirmation controls and status filter. Master uses the same Admin view.
+
+後台首頁（包括 Master 登入）顯示「待 Admin 確認付款」數字及入口；點入直接篩選待確認付款，與未付清／缺收據分開。
+
 ### [F003][S005] Active packages and scoped receipts / 有效套票與收據
 
 Release tag: `prod/1.33` (2026-12-03), paired with backend `prod/1.33`. Waived proof displays “無需上傳付款證明”; it does not change Admin-confirmed paid status. Official PDF availability remains separate from uploaded proof availability.
