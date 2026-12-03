@@ -33,6 +33,7 @@ const PROOF_METHODS = [
   { value: "fps", label: "轉數快 FPS" },
   { value: "bank_transfer", label: "銀行轉帳" },
   { value: "payme", label: "PayMe" },
+  { value: "alipay", label: "Alipay" },
   { value: "cash", label: "現金" }
 ];
 

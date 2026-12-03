@@ -1,5 +1,13 @@
 # Zomate Fitness Frontend
 
+### [F002][S001] Alipay payment method / Alipay 付款方式
+
+Release tag / 版本標籤：`prod/1.37` (frontend only / 只更新前端).
+
+Payment entry, student renewal and installment proof forms include Alipay (`alipay`); payment records display the same label. This records a payment method only, not an Alipay payment gateway integration.
+
+付款表單、學生續費及分期付款證明可選 Alipay，付款紀錄亦顯示 Alipay。此功能只記錄付款方式，並非接駁 Alipay 收款服務。
+
 ### [F008][S006] Booking remarks / 預約備註
 
 Quick start: Lessons → + → choose student/package → optional Booking remark → confirm. Daily booking cards show the saved text and an Add/Edit remark action. Student-page booking forms also accept notes. Empty text clears a note; failed saves retain the draft for retry. Notes follow that booking through rescheduling, not the entire package.

@@ -262,6 +262,10 @@ export default function StudentRenewalPage() {
               <option value="PayMe" className="bg-white text-slate-900">
                 PayMe
               </option>
+              {/* [F002][S001] Record Alipay using the shared payment method value. */}
+              <option value="alipay" className="bg-white text-slate-900">
+                Alipay
+              </option>
               <option value="Bank Transfer" className="bg-white text-slate-900">
                 Bank Transfer
               </option>

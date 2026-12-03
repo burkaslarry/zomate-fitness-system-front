@@ -12,6 +12,7 @@ const METHODS = [
   ["fps", "FPS"],
   ["cheque", "Cheque"],
   ["payme", "PayMe"],
+  ["alipay", "Alipay"],
   ["bank_transfer", "Bank transfer"],
   ["mastercard", "Mastercard"],
   ["visa", "Visa"],

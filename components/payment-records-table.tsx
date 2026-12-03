@@ -47,6 +47,7 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   fps: "轉數快 FPS",
   cheque: "支票",
   payme: "PayMe",
+  alipay: "Alipay",
   bank_transfer: "銀行轉帳",
   mastercard: "Mastercard",
   visa: "Visa",
