@@ -197,9 +197,12 @@ export type CoachStudentRecordDto = {
   emergency_contact_relationship?: string | null;
   emergency_contact_phone?: string | null;
   enrollments: {
+    /** [F003][S005] Course-specific eligibility and authenticated official receipt. */
+    remaining_lessons?: number;
+    receipt_available?: boolean;
     amount_total?: number | null;
     amount_paid?: number | null;
-    payment_records?: { reference: string; amount: number | null; paid_at: string | null; recorded_at: string | null; payment_method: string | null; status: string; receipt_id?: number | null }[];
+    payment_records?: { reference: string; amount: number | null; paid_at: string | null; recorded_at: string | null; payment_method: string | null; status: string; receipt_id?: number | null; no_document_required?: boolean }[];
     enrollment_id: number;
     course_title: string;
     branch_id?: number | null;

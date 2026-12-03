@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, apiAssetUrl } from "../../../../lib/api";
+import { api, downloadBlobFile, downloadReceiptFile } from "../../../../lib/api";
 import { getAuthSession } from "../../../../lib/auth";
 import type { CoachStudentBriefDto, CoachStudentRecordDto } from "../../../../types/api";
 import type { CoachSessionRow } from "../../../../lib/coach-sessions";
@@ -15,6 +15,25 @@ import { packageCreditLabel } from "../../../../lib/coach-sessions";
 function money(value?: number | null) { return value == null ? "未記錄" : `HKD ${value.toLocaleString("en-HK", { minimumFractionDigits: 2 })}`; }
 /** [F003][S005] API timestamps include an offset; render the payment date in Hong Kong. */
 function paymentDate(value?: string | null) { return value ? new Date(value).toLocaleString("zh-HK", { timeZone: "Asia/Hong_Kong" }) : "未記錄"; }
+
+/** [F004][S002] Group each proof and official receipt under its owning package. */
+function PackagePayments({ entry, record }: { entry: CoachStudentRecordDto["enrollments"][number]; record: CoachStudentRecordDto }) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  /** [F004][S002] Authenticated downloads report errors without opening an unauthenticated asset. */
+  async function download(receiptId?: number) {
+    setBusy(true); setError("");
+    try {
+      if (receiptId) await downloadReceiptFile(receiptId);
+      else await downloadBlobFile(`/api/coach/enrollments/${entry.enrollment_id}/receipt.pdf`, `receipt-course-${entry.enrollment_id}.pdf`);
+    } catch { setError("未能開啟收據，請重試。"); }
+    finally { setBusy(false); }
+  }
+  return <article className="space-y-3 rounded-2xl bg-white p-4"><h3 className="font-semibold">{entry.course_title}</h3><p className="text-sm">{entry.branch_code?.toUpperCase() || entry.branch_name || "分店未記錄"}</p><p className="text-sm">課程金額：{money(entry.amount_total)}</p><p className="font-semibold text-blue-900">已收：{money(entry.amount_paid)}</p><p className="text-sm text-ink/55">{entry.installment_status} · {entry.payment_status}</p>{entry.receipt_available && <button disabled={busy} type="button" onClick={() => void download()} className="min-h-11 rounded-xl bg-blue-900 px-4 text-sm text-white">{busy ? "開啟中…" : "開啟收據 PDF"}</button>}{!entry.payment_records?.length && <p className="text-sm text-ink/50">暫無已連結付款明細。</p>}{entry.payment_records?.map(payment => {
+    const proof = record.receipts?.find(receipt => receipt.id === payment.receipt_id);
+    return <div key={payment.reference} className="space-y-1 border-t border-ink/10 pt-3 text-sm"><p className="font-semibold">{payment.status === "paid" ? "已收款" : "待確認"} · {money(payment.amount)}</p><p>付款確認日期：{paymentDate(payment.paid_at)}</p>{!payment.paid_at && payment.recorded_at && <p className="text-ink/55">記錄日期：{paymentDate(payment.recorded_at)}（非付款日期）</p>}<p>{payment.payment_method || "付款方式未記錄"}</p>{payment.no_document_required && <p className="text-ink/55">無需上傳付款證明</p>}{proof && <button disabled={busy} type="button" onClick={() => void download(proof.id)} className="min-h-11 text-blue-900 underline">開啟付款憑證／收據 ↗</button>}</div>;
+  })}{error && <p role="alert" className="text-sm text-red-700">{error}</p>}</article>;
+}
 
 /** [F003][S005] The API enforces coach ownership; no admin identity is used to fetch student records. */
 export default function CoachStudentDetailPage() {
@@ -59,7 +78,7 @@ export default function CoachStudentDetailPage() {
       <Link href={`/coach-portal/reg-course?student=${encodeURIComponent(record.phone)}`} className="mb-5 flex min-h-24 items-center gap-4 rounded-3xl bg-blue-900 px-5 py-4 text-white"><span className="text-3xl">↻</span><span className="flex-1"><strong className="block text-lg">續約加堂數</strong><span className="mt-1 block text-sm text-white/75">選擇新 package 並記錄付款</span></span><span>›</span></Link>
       <div aria-label="學生詳情分類" className="mb-5 grid grid-cols-3 rounded-full bg-slate-200 p-1">{[["records", "課程紀錄"], ["payments", "收費"], ["packages", "Package"]].map(([value, label]) => <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)} className={`min-h-11 rounded-full border-0 text-sm ${tab === value ? "bg-white font-bold shadow-sm" : "bg-transparent text-ink/65"}`}>{label}</button>)}</div>
       {tab === "records" && <section aria-label="課程紀錄" className="space-y-5">{!rows.length && <p className="rounded-2xl bg-white p-5 text-sm text-ink/55">暫無已排課堂記錄。</p>}{months.map(month => <section key={month}><h3 className="mb-3 text-base text-ink/55">{Number(month.slice(0, 4))} 年 {Number(month.slice(5))} 月</h3><ul className="space-y-3">{rows.filter(s => s.session_date.startsWith(month)).map(s => <li key={`${s.enrollment_id}-${s.session_date}-${s.start_time}`} className="flex items-center gap-3 rounded-3xl bg-white p-4"><div className="w-10 shrink-0 text-center"><strong className="text-2xl">{Number(s.session_date.slice(8))}</strong><span className="block text-xs text-ink/45">{new Date(`${s.session_date}T12:00:00+08:00`).toLocaleDateString("zh-HK", { weekday: "short", timeZone: "Asia/Hong_Kong" })}</span></div><div className="min-w-0 flex-1"><p className="break-words font-semibold">{s.student_name}</p><p className="mt-1 text-sm tabular-nums text-ink/55">{s.start_time} – {s.end_time}</p><p className="mt-1 text-xs text-ink/45">{s.course_title}</p></div><span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-semibold ${s.attendance_status === "已簽到" ? "bg-emerald-100 text-emerald-800" : "bg-blue-100 text-blue-900"}`}>{s.attendance_status === "已簽到" ? "已出席" : s.attendance_status === "未簽到" ? "已排定" : s.attendance_status}</span></li>)}</ul></section>)}</section>}
-      {tab === "payments" && <section aria-label="收費記錄" className="space-y-3">{record.enrollments.map(p => <article key={p.enrollment_id} className="space-y-3 rounded-2xl bg-white p-4"><h3 className="font-semibold">{p.course_title}</h3><p className="text-sm">{p.branch_code?.toUpperCase() || p.branch_name || "分店未記錄"}</p><p className="text-sm">課程金額：{money(p.amount_total)}</p><p className="font-semibold text-blue-900">已收：{money(p.amount_paid)}</p><p className="text-sm text-ink/55">{p.installment_status} · {p.payment_status}</p>{!p.payment_records?.length && <p className="text-sm text-ink/50">暫無已連結付款明細。</p>}{p.payment_records?.map(payment => <div key={payment.reference} className="space-y-1 border-t border-ink/10 pt-3 text-sm"><p className="font-semibold">{payment.status === "paid" ? "已收款" : "待確認"} · {money(payment.amount)}</p><p>付款確認日期：{paymentDate(payment.paid_at)}</p>{!payment.paid_at && payment.recorded_at && <p className="text-ink/55">記錄日期：{paymentDate(payment.recorded_at)}（非付款日期）</p>}<p>{payment.payment_method || "付款方式未記錄"}</p></div>)}</article>)}<h3 className="pt-3 font-semibold">付款憑證／收據</h3>{(record.receipts ?? []).map(r => <a key={r.id} href={apiAssetUrl(r.file_url) ?? undefined} target="_blank" rel="noopener noreferrer" className="block rounded-2xl bg-white p-4 text-sm">{r.source} · {r.payment_method ?? "收據"} · {money(r.amount)}<span className="mt-1 block text-ink/55">上傳日期：{paymentDate(r.created_at)} ↗</span></a>)}<Link href="/coach-portal?tab=payments" className="block min-h-11 py-3 text-sm text-blue-900 underline">付款紀錄／上傳收據</Link></section>}
+      {tab === "payments" && <section aria-label="收費記錄" className="space-y-3">{record.enrollments.map(entry => <PackagePayments key={entry.enrollment_id} entry={entry} record={record} />)}<Link href="/coach-portal?tab=payments" className="block min-h-11 py-3 text-sm text-blue-900 underline">付款紀錄／上傳收據</Link></section>}
       {tab === "packages" && <section aria-label="Package 進度" className="space-y-3">{(brief?.packages ?? []).map(p => <article key={p.enrollment_id} className="space-y-2 rounded-2xl bg-white p-4"><h3 className="font-semibold">{p.course_title}</h3><p className="text-sm font-semibold text-blue-900">{p.branch_code?.toUpperCase() || p.branch_name || "分店未記錄"} · 餘下 {packageCreditLabel(p)} 堂</p><p className="text-sm">總 {p.total_lessons + (p.legacy_prior_lessons ?? 0)} 堂 · 已上 {p.used_lessons + (p.legacy_prior_lessons ?? 0)} 堂</p><p className="text-sm">課程金額：{money(p.amount_total)}</p><p className="text-sm">已收：{money(p.amount_paid)}</p></article>)}<p className="text-sm text-ink/55">續約會建立獨立 package，保留原有記錄。</p></section>}
     </>}
   </main>;

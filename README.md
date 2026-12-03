@@ -1,5 +1,15 @@
 # Zomate Fitness Frontend
 
+### [F003][S005] Active packages and scoped receipts / 有效套票與收據
+
+Release tag: `prod/1.33` (2026-12-03), paired with backend `prod/1.33`. Waived proof displays “無需上傳付款證明”; it does not change Admin-confirmed paid status. Official PDF availability remains separate from uploaded proof availability.
+
+版本標籤：`prod/1.33`，配合同版本後端。舊套票豁免上傳證明不影響已確認付款；上傳憑證與正式收據 PDF 分開處理。
+
+Coach roster cards and booking choices show packages with remaining credits only. Student details retain completed package history. Each package's payment card contains its own linked proof downloads and official receipt PDF button when available; all downloads use the authenticated API.
+
+教練日常學生列表及排課選項只顯示有剩餘堂數的套票；學生詳情保留已完成套票。付款憑證與正式收據按所屬套票放在一起，使用登入授權下載。
+
 `[F003][S005]` Student details → Activity shows check-in time, package and lesson date.
 學生詳情 → 活動紀錄可查看簽到時間、課程及上課日期；補登紀錄獨立標示。
 

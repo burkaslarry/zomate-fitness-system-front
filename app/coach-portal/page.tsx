@@ -477,7 +477,11 @@ export default function CoachDashboardPage() {
       setPickBusy(true);
       setStatus("");
       try {
-        const rec = (await api.coachStudentRecords(studentId, coach.id)) as CoachStudentRecordDto;
+        const history = (await api.coachStudentRecords(studentId, coach.id)) as CoachStudentRecordDto;
+        // [F003][S003] Booking only exposes active packages; the student detail keeps all history.
+        const brief = students.find((student) => student.student_id === studentId);
+        const rec = { ...history, enrollments: history.enrollments.filter(entry =>
+          (entry.remaining_lessons ?? brief?.packages?.find(pkg => pkg.enrollment_id === entry.enrollment_id)?.remaining_lessons ?? 0) > 0) };
         /**
          * [F003][S007]
          * Feature: Attendance / legacy package convert
@@ -486,7 +490,7 @@ export default function CoachDashboardPage() {
          * otherwise one 10-堂 import shows as two packages (shell 總 inflated + ledger).
          */
         const linkedLedgerIds = new Set(
-          (rec.enrollments ?? [])
+          (history.enrollments ?? [])
             .map((e) => e.legacy_category_enrollment_id)
             .filter((id): id is number => typeof id === "number" && id > 0)
         );
@@ -1691,12 +1695,12 @@ export default function CoachDashboardPage() {
                     {(s.packages ?? []).filter((p) => p.remaining_lessons > 0).map((p) => <div key={p.enrollment_id} className="flex items-baseline justify-between gap-3 text-sm"><span className="min-w-0 truncate text-ink/65">{p.branch_code?.toUpperCase() || p.branch_name} · {p.course_title}</span><strong className={`shrink-0 ${p.remaining_lessons <= 3 ? "text-red-700" : "text-ink"}`}>餘下 {packageCreditLabel(p)} 堂</strong></div>)}
                   </div>
                   <div className="mt-0.5 text-xs text-ink/60">
-                    餘 {formatLessonCredits(s.lesson_balance)} 堂 · {s.enrollment_count} 個 package
+                    餘 {formatLessonCredits((s.packages ?? []).reduce((sum, pkg) => sum + Math.max(0, pkg.remaining_lessons), 0))} 堂 · {(s.packages ?? []).filter(pkg => pkg.remaining_lessons > 0).length} 個 active package
                     {s.pending_schedule ? " · 待排程" : ""}
                   </div>
                   {(s.category_packages?.length ?? 0) > 0 ? (
                     <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-ink/55">
-                      {s.category_packages!.map((c) => (
+                      {s.category_packages!.filter(c => c.remaining_from_paper > 0).map((c) => (
                         <span key={c.id}>
                           {c.category_name}（舊 package）：已上 {c.lessons_already_taken} · 餘下 {c.remaining_from_paper}/{c.total_lessons} 堂
                         </span>

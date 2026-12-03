@@ -99,6 +99,35 @@ for (const width of [390, 1280]) {
   });
 }
 
+/** [F003][S005] Completed history is detail-only; receipts remain inside their owning package. */
+test("renewed student keeps completed package history and scoped receipt actions", async ({ page }) => {
+  await fixture(page, 390);
+  const packages = [
+    { enrollment_id: 67, course_title: "完成舊套票", total_lessons: 1, used_lessons: 1, remaining_lessons: 0, legacy_prior_lessons: 9, coach_time_confirmed: true },
+    { enrollment_id: 111, course_title: "新十堂套票", total_lessons: 10, used_lessons: 0, remaining_lessons: 10, coach_time_confirmed: false }
+  ];
+  await page.route("**/api/coach/students?**", route => route.fulfill({ json: [{ student_id: 404, full_name: "Balance QA", phone: "90000001", lesson_balance: 10, enrollment_count: 2, packages }] }));
+  await page.route("**/api/coach/students/404?**", route => route.fulfill({ json: {
+    student_id: 404, full_name: "Balance QA", phone: "90000001", lesson_balance: 10,
+    enrollments: packages.map(pkg => ({ ...pkg, receipt_available: pkg.enrollment_id === 111, amount_total: 7600, amount_paid: 7600, payment_status: "Paid", installment_status: "全數已付", payment_records: pkg.enrollment_id === 111 ? [{ reference: "full", amount: 7600, receipt_id: 29, status: "paid", payment_method: "visa" }] : [] })),
+    receipts: [{ id: 29, source: "RENEWAL", amount: 7600, file_url: "/uploads/proof.jpg", created_at: "2026-12-03T05:30:00Z" }], attendance: [], checkins: [], category_enrollments: []
+  } }));
+  await page.goto("/coach-portal?tab=students");
+  const student = page.getByRole("button").filter({ hasText: "Balance QA" });
+  await expect(student).toContainText("新十堂套票");
+  await expect(student).not.toContainText("完成舊套票");
+  await expect(student).toContainText("1 個 active package");
+  await student.click();
+  await page.getByRole("button", { name: "Package", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Package 進度" })).toContainText("完成舊套票");
+  await expect(page.getByRole("region", { name: "Package 進度" })).toContainText("餘下 0/10 堂");
+  await page.getByRole("button", { name: "收費", exact: true }).click();
+  const newPackage = page.getByRole("article").filter({ hasText: "新十堂套票" });
+  await expect(newPackage.getByRole("button", { name: "開啟收據 PDF", exact: true })).toBeVisible();
+  await expect(newPackage.getByRole("button", { name: /開啟付款憑證/ })).toBeVisible();
+  await expect(page.getByRole("article").filter({ hasText: "完成舊套票" }).getByRole("button")).toHaveCount(0);
+});
+
 /** [F003][S003] Custom text trims on save, resets for the next block, and defaults when blank. */
 test("personal block stores custom title and preserves blank fallback", async ({ page }) => {
   const state = await fixture(page, 390);
@@ -166,6 +195,8 @@ test("desktop lessons show calendar only in month mode and reuse loaded data", a
   await page.goto("/coach-portal?tab=schedule");
   await expect(page.getByLabel("教練排程日曆", { exact: true })).toBeVisible();
   await expect.poll(() => state.reads.students).toBeGreaterThan(0);
+  // [F008][S005] Capture after initial coach resolution has finished loading its roster.
+  await page.waitForLoadState("networkidle");
   const reads = { ...state.reads };
   await page.route("**/api/coach/student-payments**", route => route.abort("failed"));
   await expect(page.getByLabel("本週日期", { exact: true })).toBeVisible();
