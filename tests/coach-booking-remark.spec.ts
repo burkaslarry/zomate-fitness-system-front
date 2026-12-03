@@ -31,7 +31,15 @@ for (const width of [390, 1280]) {
     });
     await page.goto("/coach-portal?tab=schedule");
     const card = page.getByRole("listitem").filter({ hasText: "Remark QA" }).first();
-    await card.getByRole("button", { name: "＋ 新增備註" }).click();
+    const addNote = card.getByRole("button", { name: "＋ 新增備註" });
+    // [F008][S006] Mobile controls have large hit areas and focus the readable input.
+    expect((await addNote.boundingBox())!.height).toBeGreaterThanOrEqual(56);
+    await addNote.click();
+    await expect(card.getByRole("textbox")).toBeFocused();
+    await expect(card.getByRole("textbox")).toHaveCSS("font-size", "16px");
+    for (const name of ["儲存備註", "取消"]) {
+      expect((await card.getByRole("button", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(56);
+    }
     await card.getByRole("textbox").fill("帶毛巾\n<script>plain text</script>");
     await card.getByRole("button", { name: "儲存備註" }).click();
     await expect(card.getByRole("alert")).toContainText("儲存失敗");
@@ -42,6 +50,12 @@ for (const width of [390, 1280]) {
     await expect(card).toContainText("<script>plain text</script>");
     // [F008][S006] Shareable capture uses synthetic QA data, never real student records.
     await page.screenshot({ path: `test-results/booking-remark-${width}px.png`, fullPage: true });
+    // [F008][S006] Tap the saved text itself, not just the edit label.
+    await card.getByText("備註：帶毛巾", { exact: false }).click();
+    await expect(card.getByRole("textbox")).toBeFocused();
+    await card.getByRole("textbox").fill("未儲存草稿");
+    await card.getByRole("button", { name: "取消", exact: true }).click();
+    await expect(card).toContainText("<script>plain text</script>");
     await card.getByRole("button", { name: "編輯備註" }).click();
     await card.getByRole("textbox").fill("");
     await card.getByRole("button", { name: "儲存備註" }).click();

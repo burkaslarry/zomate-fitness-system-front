@@ -14,6 +14,10 @@ Quick start: Lessons → + → choose student/package → optional Booking remar
 
 快速開始：課堂 → ＋ → 選學生及套票 → 填「Booking 備註（選填）」→ 確認。每日卡片直接顯示備註，並可新增／編輯；學生頁新增預約亦支援。清空後儲存可移除文字，失敗會保留草稿。備註跟隨單次預約，不會傳到其他堂。
 
+Mobile editing: tap anywhere in the note panel to edit. The full-width target and save/cancel buttons are at least 56px tall; the focused textarea uses 16px text to avoid iOS input zoom.
+
+手機編輯：點擊整個備註區即可修改，毋須準確按中文字。全闊入口及儲存／取消按鈕至少高 56px；輸入框自動聚焦，16px 字體避免 iOS 輸入時自動放大。
+
 ### [F007][S004] Workspace switch / 工作台切換
 
 Verified linked accounts see Master / personal coach buttons in the shared shell. Switches are authorized by the API and reload the destination to discard previous workspace data. Deploy the backend and apply verified account links first; no privileges are inferred from browser settings.
