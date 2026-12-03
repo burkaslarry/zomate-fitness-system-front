@@ -1,5 +1,11 @@
 # Zomate Fitness Frontend
 
+### [F008][S006] Booking remarks / 預約備註
+
+Quick start: Lessons → + → choose student/package → optional Booking remark → confirm. Daily booking cards show the saved text and an Add/Edit remark action. Student-page booking forms also accept notes. Empty text clears a note; failed saves retain the draft for retry. Notes follow that booking through rescheduling, not the entire package.
+
+快速開始：課堂 → ＋ → 選學生及套票 → 填「Booking 備註（選填）」→ 確認。每日卡片直接顯示備註，並可新增／編輯；學生頁新增預約亦支援。清空後儲存可移除文字，失敗會保留草稿。備註跟隨單次預約，不會傳到其他堂。
+
 ### [F007][S004] Workspace switch / 工作台切換
 
 Verified linked accounts see Master / personal coach buttons in the shared shell. Switches are authorized by the API and reload the destination to discard previous workspace data. Deploy the backend and apply verified account links first; no privileges are inferred from browser settings.

@@ -44,6 +44,9 @@ type Props = {
   startMinute: CoachStartMinute;
   durationHours: CoachSlotDuration;
   scheduling: boolean;
+  /** [F008][S006] Optional note saved atomically with the student booking. */
+  bookingRemark?: string;
+  onBookingRemarkChange?: (value: string) => void;
   confirmLabel?: string;
   onClose: () => void;
   onDayChange: (day: string) => void;
@@ -92,6 +95,8 @@ export default function CoachScheduleBottomSheet({
   startMinute,
   durationHours,
   scheduling,
+  bookingRemark = "",
+  onBookingRemarkChange,
   confirmLabel = "確認排程",
   onClose,
   onDayChange,
@@ -173,6 +178,7 @@ export default function CoachScheduleBottomSheet({
             </div>
           </div>
 
+          {!personalRangeMode && onBookingRemarkChange && <label className="block text-sm font-medium">Booking 備註（選填）<textarea maxLength={2000} rows={3} value={bookingRemark} onChange={e => onBookingRemarkChange(e.target.value)} className="mt-1 w-full rounded-xl border border-ink/15 p-3" placeholder="只用於今次 Booking" /></label>}
           {personalRangeMode ? (
             <label className="block text-sm font-medium text-ink">
               事項內容

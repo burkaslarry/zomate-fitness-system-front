@@ -7,6 +7,8 @@
 
 export type CoachSessionRow = {
   enrollment_id: number;
+  /** [F008][S006] Note for this booking, not the student's other lessons. */
+  booking_remark?: string;
   student_id: number;
   student_name: string;
   student_phone: string;

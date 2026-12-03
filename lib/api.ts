@@ -1030,6 +1030,7 @@ export const api = {
     return request(`/api/coach/students/${studentId}/receipts`, { method: "POST", body: form });
   },
   coachBookSession: (payload: {
+    booking_remark?: string;
     enrollment_id: number;
     day: string;
     start_hour: number;
@@ -1043,6 +1044,7 @@ export const api = {
     }),
   /** [F003][S007] Schedule the remaining paper lessons of one imported category ledger. */
   coachBookCategory: (payload: {
+    booking_remark?: string;
     category_enrollment_id: number;
     day: string;
     start_hour: number;
@@ -1097,6 +1099,11 @@ export const api = {
     request(`/api/coach/enrollments/${enrollmentId}/cancel`, {
       method: "POST",
       body: JSON.stringify(payload ?? {})
+    }),
+  /** [F008][S006] Update only the original booking's note. */
+  coachBookingRemark: (enrollmentId: number, originalDate: string, booking_remark: string, coach_id?: number) =>
+    request(`/api/coach/enrollments/${enrollmentId}/sessions/${encodeURIComponent(originalDate)}/remark`, {
+      method: "PATCH", body: JSON.stringify({ booking_remark, coach_id })
     }),
   /** [F003][S009] Cancel one lesson date only; enrollment and remaining lessons stay active. */
   coachCancelSession: (

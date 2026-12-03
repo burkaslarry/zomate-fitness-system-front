@@ -188,6 +188,10 @@ export default function CoachDashboardPage() {
   const [studentFilter, setStudentFilter] = useState(searchParams.get("filter") === "low" ? "low" : "all");
   const [rangeSessions, setRangeSessions] = useState<CoachSessionRow[]>([]);
   const [scheduleSheetOpen, setScheduleSheetOpen] = useState(false);
+  // [F008][S006] New booking note is scoped to one submission, never reused after closing.
+  const [bookingRemark, setBookingRemark] = useState("");
+  const [studentBookingRemark, setStudentBookingRemark] = useState("");
+  useEffect(() => { if (!scheduleSheetOpen) setBookingRemark(""); }, [scheduleSheetOpen]);
   const [studentPickerOpen, setStudentPickerOpen] = useState(false);
   /** [F003][S003] Student holds several packages — coach picks one before the time sheet. */
   const [packagePick, setPackagePick] = useState<{
@@ -222,6 +226,8 @@ export default function CoachDashboardPage() {
   const [receiptUploadBusyKey, setReceiptUploadBusyKey] = useState<string | null>(null);
   const [bookingEnrollmentId, setBookingEnrollmentId] = useState<number | null>(null);
   const [bookingCategoryId, setBookingCategoryId] = useState<number | null>(null);
+  // [F008][S006] Clear a draft when choosing a different student package.
+  useEffect(() => { setStudentBookingRemark(""); }, [bookingEnrollmentId, bookingCategoryId]);
   const [bookingOriginalDate, setBookingOriginalDate] = useState<string | null>(null);
   const [bookDay, setBookDay] = useState(todayKey);
   const [bookStartHour, setBookStartHour] = useState(9);
@@ -818,6 +824,7 @@ export default function CoachDashboardPage() {
       // [F003][S007] Legacy paper ledger chosen from + — convert the remaining paper lessons once.
       if (scheduleCategoryId !== null) {
         await api.coachBookCategory({
+          booking_remark: bookingRemark,
           category_enrollment_id: scheduleCategoryId,
           day: selectedDay,
           start_hour: startHour,
@@ -834,6 +841,7 @@ export default function CoachDashboardPage() {
         return;
       }
       await api.coachBookSession({
+        booking_remark: bookingRemark,
         enrollment_id: selectedPending.enrollment_id,
         day: selectedDay,
         start_hour: startHour,
@@ -1036,6 +1044,7 @@ export default function CoachDashboardPage() {
         });
       } else {
         await api.coachBookSession({
+          booking_remark: studentBookingRemark,
           enrollment_id: enrollmentId,
           day: bookDay,
           start_hour: bookStartHour,
@@ -1082,6 +1091,7 @@ export default function CoachDashboardPage() {
     }
     try {
       await api.coachBookCategory({
+        booking_remark: studentBookingRemark,
         category_enrollment_id: categoryEnrollmentId,
         day: bookDay,
         start_hour: bookStartHour,
@@ -1283,6 +1293,8 @@ export default function CoachDashboardPage() {
           startMinute={startMinute}
           durationHours={durationHours}
           scheduling={scheduling}
+          bookingRemark={bookingRemark}
+          onBookingRemarkChange={!trialDraft && !personalBlockMode ? setBookingRemark : undefined}
           confirmLabel={trialDraft ? "加入試堂" : personalBlockMode ? "加入其他事項" : "確認排程"}
           onClose={() => {
             setScheduleSheetOpen(false);
@@ -1872,6 +1884,8 @@ export default function CoachDashboardPage() {
                             studentRecords.lesson_credits_available ?? studentRecords.lesson_balance
                           }
                         />
+                        {/* [F008][S006] Imported package bookings support the same optional note. */}
+                        <label className="block text-sm">Booking 備註（選填）<textarea maxLength={2000} rows={3} value={studentBookingRemark} onChange={e => setStudentBookingRemark(e.target.value)} className="mt-1 w-full rounded-lg border p-2" /></label>
                         {status ? <p role="alert" className="text-xs text-red-700">{status}</p> : null}
                         <button
                           type="button"
@@ -2001,7 +2015,8 @@ export default function CoachDashboardPage() {
                           studentRecords.lesson_credits_available ?? studentRecords.lesson_balance
                         }
                       />
-                      {status ? <p role="alert" className="text-xs text-red-700">{status}</p> : null}
+                        {!bookingOriginalDate && <label className="block text-sm">Booking 備註（選填）<textarea maxLength={2000} rows={3} value={studentBookingRemark} onChange={e => setStudentBookingRemark(e.target.value)} className="mt-1 w-full rounded-lg border p-2" /></label>}
+                        {status ? <p role="alert" className="text-xs text-red-700">{status}</p> : null}
                       <button
                         type="button"
                         disabled={
