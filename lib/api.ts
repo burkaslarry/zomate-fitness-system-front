@@ -415,6 +415,8 @@ export const api = {
   login: (payload: { username: string; password: string }) =>
     request("/api/auth/login", { method: "POST", body: JSON.stringify(payload) }),
   me: () => request("/api/auth/me"),
+  /** [F007][S004] Persist a server-validated workspace without logging out. */
+  switchWorkspace: (workspace: "master" | "coach") => request("/api/auth/workspace", { method: "POST", body: JSON.stringify({ workspace }) }),
   logout: () => request("/api/auth/logout", { method: "POST" }),
   health: () => request("/api/health"),
   /** Readiness — PostgreSQL（同 GET /health/db）。 */

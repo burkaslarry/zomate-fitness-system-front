@@ -1,5 +1,11 @@
 # Zomate Fitness Frontend
 
+### [F007][S004] Workspace switch / 工作台切換
+
+Verified linked accounts see Master / personal coach buttons in the shared shell. Switches are authorized by the API and reload the destination to discard previous workspace data. Deploy the backend and apply verified account links first; no privileges are inferred from browser settings.
+
+已核實綁定的帳戶可切換 Master／本人教練工作台，毋須登出。切換由後端授權並重新載入頁面；先部署後端及核實帳戶綁定。Fung 統一使用 `funglo`。
+
 ### [F004][S001] Pending payment confirmation / 待確認付款
 
 Admin homepage always shows the pending-confirmation count, including zero, with a link to `/admin/payments?status=pending_confirmation`. The payment page opens with the existing confirmation controls and status filter. Master uses the same Admin view.

@@ -12,6 +12,9 @@ export type AuthSession = {
   accessRole?: "MASTER_ADMIN" | "CLERK" | "COACH";
   isMasterAdmin?: boolean;
   permissions?: string[];
+  /** [F007][S004] Server-authorized workspaces, not client-inferred privileges. */
+  availableWorkspaces?: string[];
+  workspace?: string;
 };
 
 export function mergeAuthSessionFromMe(
@@ -23,6 +26,8 @@ export function mergeAuthSessionFromMe(
     access_role?: string;
     is_master_admin?: boolean;
     permissions?: string[];
+    available_workspaces?: string[];
+    workspace?: string;
   }
 ): AuthSession {
   const username = me.username ?? base.username;
@@ -42,6 +47,8 @@ export function mergeAuthSessionFromMe(
     accessRole = "CLERK";
   }
   return {
+    availableWorkspaces: me.available_workspaces ?? base.availableWorkspaces,
+    workspace: me.workspace ?? base.workspace,
     token: me.token ?? base.token,
     username,
     role,

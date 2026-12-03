@@ -292,6 +292,19 @@ export default function BackendShell({
     return session?.permissions;
   }, [verifiedSession, storedSession]);
 
+  /** [F007][S004] Reload after switching to discard old workspace data and in-flight UI state. */
+  async function switchWorkspace(workspace: "master" | "coach") {
+    const session = verifiedSession ?? storedSession;
+    if (!session) return;
+    try {
+      const result = await api.switchWorkspace(workspace);
+      setAuthSession(mergeAuthSessionFromMe(session, result));
+      window.location.assign(workspace === "coach" ? "/coach-portal" : "/admin");
+    } catch {
+      window.alert("切換失敗，請重新整理再試；登入身份未有變更。");
+    }
+  }
+
   const filteredMenuSections = useMemo(
     () =>
       MENU_SECTIONS.map((section) => ({
@@ -522,7 +535,14 @@ export default function BackendShell({
               <span className="text-sm text-ink/55">驗證登入…</span>
             </div>
           ) : null}
-          {children}
+        {/* [F007][S004] Shared shell keeps both buttons available on mobile and desktop. */}
+        {(verifiedSession ?? storedSession)?.availableWorkspaces?.length === 2 && (
+          <nav aria-label="工作台切換" className="mb-4 flex flex-wrap gap-2">
+            <button type="button" onClick={() => void switchWorkspace("master")} aria-pressed={(verifiedSession ?? storedSession)?.workspace === "master"} className="rounded-lg border px-4 py-2 font-semibold">Master 工作台</button>
+            <button type="button" onClick={() => void switchWorkspace("coach")} aria-pressed={(verifiedSession ?? storedSession)?.workspace === "coach"} className="rounded-lg border px-4 py-2 font-semibold">本人教練工作台</button>
+          </nav>
+        )}
+        {children}
         </main>
         <BuildFooter className="border-t border-ink/10 px-3 py-2 md:px-6" />
         {showAdminMobileCoachTabs ? (
