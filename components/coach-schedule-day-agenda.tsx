@@ -55,7 +55,7 @@ export default function CoachScheduleDayAgenda({
           <button type="button" aria-label={`${s.student_name}課堂選項`} aria-expanded={expanded === key} onClick={() => setExpanded(expanded === key ? null : key)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-0 bg-transparent text-xl text-blue-700">⋯</button>
         </div>
         {expanded === key && <div className="space-y-2 border-t border-black/5 p-3"><p className="text-sm">{s.course_title} · {s.branch_name} · {s.attendance_status}</p>{attended ? <p className="text-sm text-ink/55">已簽到課堂已鎖定。</p> : !isPastDay && <div className="flex gap-2">{onReschedule && !personal && <button type="button" onClick={() => onReschedule(s)} className="min-h-11 flex-1 rounded-xl border border-blue-200 bg-white px-3 text-sm">改期</button>}{onCancel && <button type="button" onClick={() => onCancel(s)} className="min-h-11 flex-1 rounded-xl border border-red-200 bg-white px-3 text-sm text-red-800">{personal ? "移除事項" : "取消今堂"}</button>}</div>}</div>}
-        <CoachBookingRemark session={s} />
+        <CoachBookingRemark session={s} actionsVisible={expanded === key} />
       </li>;
     })}</ul>}
   </section>;

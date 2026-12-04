@@ -31,6 +31,9 @@ for (const width of [390, 1280]) {
     });
     await page.goto("/coach-portal?tab=schedule");
     const card = page.getByRole("listitem").filter({ hasText: "Remark QA" }).first();
+    // [F008][S006] Note actions stay hidden until the lesson overflow is expanded.
+    await expect(card.getByRole("button", { name: "＋ 新增備註" })).toHaveCount(0);
+    await card.getByRole("button", { name: "Remark QA課堂選項" }).click();
     const addNote = card.getByRole("button", { name: "＋ 新增備註" });
     // [F008][S006] Mobile controls have large hit areas and focus the readable input.
     expect((await addNote.boundingBox())!.height).toBeGreaterThanOrEqual(56);
@@ -38,7 +41,7 @@ for (const width of [390, 1280]) {
     await expect(card.getByRole("textbox")).toBeFocused();
     await expect(card.getByRole("textbox")).toHaveCSS("font-size", "16px");
     for (const name of ["儲存備註", "取消"]) {
-      expect((await card.getByRole("button", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(56);
+      expect((await card.getByRole("button", { name, exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(56);
     }
     await card.getByRole("textbox").fill("帶毛巾\n<script>plain text</script>");
     await card.getByRole("button", { name: "儲存備註" }).click();
@@ -48,6 +51,8 @@ for (const width of [390, 1280]) {
     await expect(card).toContainText("備註：帶毛巾");
     await page.reload();
     await expect(card).toContainText("<script>plain text</script>");
+    await expect(card.getByRole("button", { name: "編輯備註" })).toHaveCount(0);
+    await card.getByRole("button", { name: "Remark QA課堂選項" }).click();
     // [F008][S006] Shareable capture uses synthetic QA data, never real student records.
     await page.screenshot({ path: `test-results/booking-remark-${width}px.png`, fullPage: true });
     // [F008][S006] Tap the saved text itself, not just the edit label.

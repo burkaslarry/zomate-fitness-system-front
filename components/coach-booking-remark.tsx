@@ -5,13 +5,15 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import type { CoachSessionRow } from "../lib/coach-sessions";
 
-export default function CoachBookingRemark({ session }: { session: CoachSessionRow }) {
+export default function CoachBookingRemark({ session, actionsVisible = true }: { session: CoachSessionRow; actionsVisible?: boolean }) {
   const [saved, setSaved] = useState(session.booking_remark ?? "");
   const [draft, setDraft] = useState(saved);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => { setSaved(session.booking_remark ?? ""); }, [session.booking_remark]);
+  // [F008][S006] Collapsing overflow hides editing without discarding the draft or an in-flight save.
+  useEffect(() => { if (!actionsVisible) setEditing(false); }, [actionsVisible]);
   /** [F008][S006] Never report a failed save as success or alter scheduling data. */
   async function save() {
     setBusy(true); setError("");
@@ -22,6 +24,8 @@ export default function CoachBookingRemark({ session }: { session: CoachSessionR
     finally { setBusy(false); }
   }
   if (session.personal_block_id) return null;
+  // [F008][S006] Keep saved notes readable; empty cards gain no extra row until overflow opens.
+  if (!actionsVisible) return saved ? <p className="whitespace-pre-wrap break-words border-t border-black/5 px-3 py-2 text-sm text-ink/80">備註：{saved}</p> : null;
   return <div className="border-t border-black/5 p-3">
     {/* [F008][S006] Mobile: the whole note is a tap target; 16px input avoids iOS zoom. */}
     {editing ? <div className="space-y-3">

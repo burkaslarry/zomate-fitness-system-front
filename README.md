@@ -18,6 +18,8 @@ Mobile editing: tap anywhere in the note panel to edit. The full-width target an
 
 手機編輯：點擊整個備註區即可修改，毋須準確按中文字。全闊入口及儲存／取消按鈕至少高 56px；輸入框自動聚焦，16px 字體避免 iOS 輸入時自動放大。
 
+Daily cards show Add/Edit remark controls only after tapping the right-hand ⋯; saved notes remain visible when collapsed. / 每日卡片需先撳右邊 ⋯ 才顯示新增／編輯備註操作；收起時仍顯示已儲存備註，無備註則不佔額外空間。
+
 ### [F007][S004] Workspace switch / 工作台切換
 
 Verified linked accounts see Master / personal coach buttons in the shared shell. Switches are authorized by the API and reload the destination to discard previous workspace data. Deploy the backend and apply verified account links first; no privileges are inferred from browser settings.
