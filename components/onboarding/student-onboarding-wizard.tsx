@@ -156,6 +156,7 @@ export default function StudentOnboardingWizard({ quickName }: { quickName?: str
   const step1Watch = form.watch([
     "chinese_name",
     "full_name",
+    "nickname",
     "gender",
     "hkid",
     "phone",
@@ -179,6 +180,7 @@ export default function StudentOnboardingWizard({ quickName }: { quickName?: str
     const [
       chinese_name,
       full_name,
+      nickname,
       gender,
       hkid,
       phone,
@@ -191,6 +193,7 @@ export default function StudentOnboardingWizard({ quickName }: { quickName?: str
     return onboardingStep1Schema.safeParse({
       chinese_name: (chinese_name || "").trim(),
       full_name: (full_name || "").trim(),
+      nickname: (nickname || "").trim(),
       gender,
       hkid: (hkid || "").trim(),
       phone: (phone || "").trim(),

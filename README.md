@@ -2,6 +2,8 @@
 
 ### [F001][S001] Required English name / 必填英文名
 
+The step-one readiness check watches and validates the English name along with all other required fields. / 第一步「下一步」啟用檢查同步讀取英文名，填齊後可正常繼續。
+
 Quick start: enter the full English name (Chan Tai Man) and preferred English name (Alan Chan) on registration. The former optional nickname is now required and coach views show Alan Chan (Chan Tai Man). Existing records without an English name retain their full name.
 
 快速開始：新入會填英文全名（Chan Tai Man）及英文名（Alan Chan）。原「花名（可選）」改為必填英文名；教練介面顯示 Alan Chan (Chan Tai Man)。舊紀錄未填英文名則維持顯示全名。
