@@ -1,5 +1,11 @@
 # Zomate Fitness Frontend
 
+### [F001][S001] Required English name / 必填英文名
+
+Quick start: enter the full English name (Chan Tai Man) and preferred English name (Alan Chan) on registration. The former optional nickname is now required and coach views show Alan Chan (Chan Tai Man). Existing records without an English name retain their full name.
+
+快速開始：新入會填英文全名（Chan Tai Man）及英文名（Alan Chan）。原「花名（可選）」改為必填英文名；教練介面顯示 Alan Chan (Chan Tai Man)。舊紀錄未填英文名則維持顯示全名。
+
 ### [F002][S001] Alipay payment method / Alipay 付款方式
 
 Release tag / 版本標籤：`prod/1.37` (frontend only / 只更新前端).

@@ -349,6 +349,7 @@ export default function StudentOnboardingWizard({ quickName }: { quickName?: str
       form.clearErrors([
         "chinese_name",
         "full_name",
+        "nickname",
         "gender",
         "hkid",
         "phone",
@@ -379,6 +380,7 @@ export default function StudentOnboardingWizard({ quickName }: { quickName?: str
           [
             "chinese_name",
             "full_name",
+            "nickname",
             "gender",
             "hkid",
             "phone",
@@ -573,11 +575,13 @@ export default function StudentOnboardingWizard({ quickName }: { quickName?: str
             {form.formState.errors.chinese_name && (
               <p className="text-xs text-rose-400">{form.formState.errors.chinese_name.message}</p>
             )}
-            <input className={fieldClass} placeholder="英文姓名 *" {...form.register("full_name")} />
+            <input className={fieldClass} placeholder="英文全名（如 Chan Tai Man）*" {...form.register("full_name")} />
             {form.formState.errors.full_name && (
               <p className="text-xs text-rose-400">{form.formState.errors.full_name.message}</p>
             )}
-            <input className={fieldClass} placeholder="花名（可選）" {...form.register("nickname")} />
+            {/* [F001][S001] English name is required and displayed before the full name for coaches. */}
+            <input className={fieldClass} aria-label="英文名" placeholder="英文名（如 Alan Chan）*" required {...form.register("nickname")} />
+            {form.formState.errors.nickname && <p role="alert" className="text-xs text-rose-400">{form.formState.errors.nickname.message}</p>}
             <label className="block space-y-1 text-sm">
               <span className="text-ink/70">性別 *</span>
               <select className={fieldClass} {...form.register("gender")}>
