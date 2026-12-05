@@ -62,8 +62,9 @@ export default function CoachCancelConfirmDialog({
               ? "整個 enrollment 的全部堂數會從日曆移除。學生、付款及已簽到紀錄不會刪除，但成套課程會停止顯示。"
               : "只有這一堂會從日曆移除；其他堂數、課堂 PIN、付款及之後課堂全部保留。"}
         </p>
-        {!personalBlock && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950">
-          改期或取消須最少於課堂開始前 24 小時處理。
+        {/* [F003][S009] Coach single-session notice matches the server's one-minute cutoff. */}
+        {!personalBlock && !pending && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950">
+          {wholeCourse ? "取消整個課程須最少於課堂開始前 24 小時處理。" : "教練可於課堂開始前最少 1 分鐘取消今堂；已簽到課堂不可取消。"}
         </p>}
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button

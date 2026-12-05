@@ -80,6 +80,11 @@ function CoachAttendanceLedgerInner({
     month_lessons: 0
   });
   const [packages, setPackages] = useState<CoachAttendanceLedgerPackage[]>([]);
+  const [packageView, setPackageView] = useState<"active" | "completed">("active");
+  /** [F008][S005] Split package counts and details by remaining lesson credits. */
+  const activePackages = packages.filter((p) => p.remaining_lessons > 0);
+  const completedPackages = packages.filter((p) => p.remaining_lessons <= 0);
+  const visiblePackages = packageView === "active" ? activePackages : completedPackages;
   const [rangeLabel, setRangeLabel] = useState("");
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("");
@@ -449,7 +454,7 @@ function CoachAttendanceLedgerInner({
 
       {status ? <p className="text-sm text-rose-600">{status}</p> : null}
 
-      <dl className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <div className="rounded-xl border border-ink/10 bg-surface p-3 shadow-sm sm:p-4">
           <dt className="text-[11px] text-ink/55 sm:text-xs">本月簽到</dt>
           <dd className="mt-1 text-[22px] font-semibold tabular-nums leading-none text-ink sm:text-[28px]">
@@ -465,11 +470,18 @@ function CoachAttendanceLedgerInner({
           <p className="mt-1 text-[11px] text-ink/45">所有 package 合計</p>
         </div>
         <div className="rounded-xl border border-ink/10 bg-surface p-3 shadow-sm sm:p-4">
-          <dt className="text-[11px] text-ink/55 sm:text-xs">Package 數</dt>
+          <dt className="text-[11px] text-ink/55 sm:text-xs">現有 Package</dt>
           <dd className="mt-1 text-[22px] font-semibold tabular-nums leading-none text-ink sm:text-[28px]">
-            {packages.length}
+            {activePackages.length}
           </dd>
-          <p className="mt-1 text-[11px] text-ink/45">每個 package 堂數見下</p>
+          <p className="mt-1 text-[11px] text-ink/45">仍有剩餘堂數</p>
+        </div>
+        <div className="rounded-xl border border-ink/10 bg-surface p-3 shadow-sm sm:p-4">
+          <dt className="text-[11px] text-ink/55 sm:text-xs">已完成 Package</dt>
+          <dd className="mt-1 text-[22px] font-semibold tabular-nums leading-none text-ink sm:text-[28px]">
+            {completedPackages.length}
+          </dd>
+          <p className="mt-1 text-[11px] text-ink/45">堂數已用完</p>
         </div>
       </dl>
 
@@ -478,6 +490,17 @@ function CoachAttendanceLedgerInner({
           <div className="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2.5 sm:px-4">
             <h2 className="text-sm font-semibold text-ink">每個 package 堂數</h2>
             <p className="text-[11px] text-ink/50">總堂／已上／剩餘，按學員排列</p>
+          </div>
+          {/* [F008][S005] Default to current packages; completed history stays accessible. */}
+          <div className="flex gap-2 px-3 pb-3 sm:px-4" aria-label="Package 分類">
+            <button type="button" aria-pressed={packageView === "active"} onClick={() => setPackageView("active")}
+              className={`rounded-full border px-3 py-1.5 text-xs ${packageView === "active" ? "border-primary bg-primary/15 font-semibold text-ink" : "border-ink/15 text-ink/60"}`}>
+              現有 Package（{activePackages.length}）
+            </button>
+            <button type="button" aria-pressed={packageView === "completed"} onClick={() => setPackageView("completed")}
+              className={`rounded-full border px-3 py-1.5 text-xs ${packageView === "completed" ? "border-primary bg-primary/15 font-semibold text-ink" : "border-ink/15 text-ink/60"}`}>
+              已完成 Package（{completedPackages.length}）
+            </button>
           </div>
           <table className="min-w-full text-left text-sm">
             <thead className="border-y border-ink/10 bg-canvas/80 text-xs text-ink/55">
@@ -491,7 +514,12 @@ function CoachAttendanceLedgerInner({
               </tr>
             </thead>
             <tbody>
-              {packages.map((p) => (
+              {visiblePackages.length === 0 ? (
+                <tr><td colSpan={6} className="px-3 py-8 text-center text-ink/50">
+                  {packageView === "active" ? "沒有現有 Package。" : "沒有已完成 Package。"}
+                </td></tr>
+              ) : null}
+              {visiblePackages.map((p) => (
                 <tr key={p.enrollment_id} className="border-t border-ink/[0.06]">
                   <td className="px-3 py-2 font-medium text-ink">{p.student_name || "—"}</td>
                   <td className="px-3 py-2 text-ink/85">{p.course_title}</td>

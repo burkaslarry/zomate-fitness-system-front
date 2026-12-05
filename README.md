@@ -62,6 +62,12 @@ A single eligible lesson is selected automatically; completed lessons/packages a
 
 ### [F008][S005] Coach mobile workspace / 教練手機工作台 (2026-12-02)
 
+`[F008][S005]` Review separates current packages (remaining > 0) and completed packages (remaining ≤ 0), with separate counts and a switchable detail list defaulting to current packages.
+回顧頁分開顯示現有及已完成 Package 數量，明細預設顯示現有 Package，可切換查看已用完堂數的紀錄。
+
+`[F003][S009]` Coaches may cancel an unsigned single lesson at least one minute before its start (Hong Kong time). Rescheduling and whole-course cancellation policies are unchanged.
+教練可於開課前最少 1 分鐘取消未簽到的單堂課程（香港時間）；改期及取消整個課程規則不變。
+
 `[F008][S005]` Scheduled lesson cards show lesson order (第 1/10 堂 through 第 10/10 堂), independent of the package's current remaining balance. Student/package summaries retain remaining credits.
 排程課堂卡按每堂次序顯示「第 1/10 堂」至「第 10/10 堂」，不隨目前餘額變成 0/10；學生及 Package 摘要保留餘下堂數。
 
