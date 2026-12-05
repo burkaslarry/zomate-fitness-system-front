@@ -582,8 +582,8 @@ export default function StudentOnboardingWizard({ quickName }: { quickName?: str
             {form.formState.errors.full_name && (
               <p className="text-xs text-rose-400">{form.formState.errors.full_name.message}</p>
             )}
-            {/* [F001][S001] English name is required and displayed before the full name for coaches. */}
-            <input className={fieldClass} aria-label="英文名" placeholder="英文名（如 Alan Chan）*" required {...form.register("nickname")} />
+            {/* [F001][S001] Optional English name is displayed before the full name for coaches. */}
+            <input className={fieldClass} aria-label="英文名（選填）" placeholder="英文名（選填，如 Alan Chan）" {...form.register("nickname")} />
             {form.formState.errors.nickname && <p role="alert" className="text-xs text-rose-400">{form.formState.errors.nickname.message}</p>}
             <label className="block space-y-1 text-sm">
               <span className="text-ink/70">性別 *</span>

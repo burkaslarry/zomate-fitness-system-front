@@ -52,7 +52,7 @@ export const genderSchema = z.enum(["male", "female"], { message: "請選擇性�
 export const onboardingStep1Schema = z.object({
   chinese_name: z.string().min(1, "請填寫中文姓名"),
   full_name: z.string().min(1, "請填寫英文姓名"),
-  nickname: z.string().trim().min(1, "請填寫英文名").max(80, "英文名不可超過 80 字元"),
+  nickname: z.string().trim().max(80, "英文名不可超過 80 字元").optional(),
   gender: genderSchema,
   hkid: hkidSchema,
   phone: phoneHkSchema,
@@ -78,7 +78,7 @@ export const studentRegistrationPayloadSchema = z
   .object({
     chinese_name: z.string().min(1),
     full_name: z.string().min(1),
-    nickname: z.string().trim().min(1, "請填寫英文名").max(80, "英文名不可超過 80 字元"),
+    nickname: z.string().trim().max(80, "英文名不可超過 80 字元").optional(),
     gender: genderSchema,
     hkid: hkidSchema,
     phone: phoneHkSchema,

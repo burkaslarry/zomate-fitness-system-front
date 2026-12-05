@@ -1,12 +1,12 @@
 # Zomate Fitness Frontend
 
-### [F001][S001] Required English name / 必填英文名
+### [F001][S001] Optional English name / 選填英文名
 
-The step-one readiness check watches and validates the English name along with all other required fields. / 第一步「下一步」啟用檢查同步讀取英文名，填齊後可正常繼續。
+The step-one readiness check accepts an empty English name. / 第一步英文名留空仍可正常按「下一步」。
 
-Quick start: enter the full English name (Chan Tai Man) and preferred English name (Alan Chan) on registration. The former optional nickname is now required and coach views show Alan Chan (Chan Tai Man). Existing records without an English name retain their full name.
+Quick start: enter the full English name (Chan Tai Man) and optionally a preferred English name (Alan Chan) on registration. Coach views show Alan Chan (Chan Tai Man) when provided, otherwise the full name alone.
 
-快速開始：新入會填英文全名（Chan Tai Man）及英文名（Alan Chan）。原「花名（可選）」改為必填英文名；教練介面顯示 Alan Chan (Chan Tai Man)。舊紀錄未填英文名則維持顯示全名。
+快速開始：新入會填英文全名（Chan Tai Man），英文名（Alan Chan）為選填；有填時教練介面顯示 Alan Chan (Chan Tai Man)，冇填則只顯示全名。
 
 ### [F002][S001] Alipay payment method / Alipay 付款方式
 
@@ -61,6 +61,12 @@ A single eligible lesson is selected automatically; completed lessons/packages a
 當日只有一堂會自動選擇；已簽到或已用完的課程不會再提供選擇。續約另開新 package，保留舊課程歷史。
 
 ### [F008][S005] Coach mobile workspace / 教練手機工作台 (2026-12-02)
+
+`[F008][S005]` Review separates current packages (remaining > 0) and completed packages (remaining ≤ 0), with separate counts and a switchable detail list defaulting to current packages.
+回顧頁分開顯示現有及已完成 Package 數量，明細預設顯示現有 Package，可切換查看已用完堂數的紀錄。
+
+`[F003][S009]` Coaches may cancel an unsigned single lesson at least one minute before its start (Hong Kong time). Rescheduling and whole-course cancellation policies are unchanged.
+教練可於開課前最少 1 分鐘取消未簽到的單堂課程（香港時間）；改期及取消整個課程規則不變。
 
 `[F008][S005]` Scheduled lesson cards show lesson order (第 1/10 堂 through 第 10/10 堂), independent of the package's current remaining balance. Student/package summaries retain remaining credits.
 排程課堂卡按每堂次序顯示「第 1/10 堂」至「第 10/10 堂」，不隨目前餘額變成 0/10；學生及 Package 摘要保留餘下堂數。
