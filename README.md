@@ -1,5 +1,7 @@
 # Zomate Fitness Frontend
 
+`[F003][S003]` Private-time month dropdown uses YYYY-MM, covering five years before/after the current month. 私人時段月份下拉選單以 YYYY-MM 顯示，可查看前後五年的月份。
+
 `[F003][S003]` Master quick start: 教練管理 → 教練私人時段; select month and coach (default all). Both Master accounts see their own and other coaches' dates/times, including all-day blocks, without titles or notes.
 Master 快速開始：「教練管理」上方「教練私人時段」可按月份／教練查看（預設全部），包含自己及其他教練；只顯示日期時段，不顯示私人內容或備註。
 

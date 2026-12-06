@@ -16,6 +16,15 @@ for (const username of ["masterzoe", "masterfung"]) {
     const section = page.getByRole("region", { name: "教練私人時段" });
     await expect(section).toContainText("2026-12-01 14:00");
     await expect(section).toContainText("2026-12-02 14:00");
+    // [F003][S003] Dropdown supports both historical and future months and reloads the range.
+    const month = section.getByRole("combobox", { name: "私人時段月份" });
+    await expect(month).toHaveValue("2026-12");
+    for (const value of ["2026-11", "2027-01"]) {
+      const request = page.waitForRequest((request) => request.url().includes(`/api/coach/personal-blocks?from_date=${value}-01`));
+      await month.selectOption(value);
+      await request;
+      await expect(month).toHaveValue(value);
+    }
     await expect(section).not.toContainText("secret");
     await section.getByLabel("私人時段教練").selectOption("2");
     await expect(section).not.toContainText("2026-12-01 14:00");

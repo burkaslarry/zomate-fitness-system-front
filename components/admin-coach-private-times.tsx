@@ -16,6 +16,13 @@ export default function AdminCoachPrivateTimes({ coaches }: { coaches: { id: num
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
 
+  // [F003][S003] Offer past and future months in descending YYYY-MM order.
+  const currentMonth = todayHktDate().slice(0, 7);
+  const [currentYear, currentNumber] = currentMonth.split("-").map(Number);
+  const months = Array.from({ length: 121 }, (_, index) =>
+    new Date(Date.UTC(currentYear, currentNumber - 1 + 60 - index, 1)).toISOString().slice(0, 7)
+  );
+
   // [F003][S003] Fetch all coaches independently of the coach-management search filter.
   useEffect(() => {
     let active = true;
@@ -39,7 +46,9 @@ export default function AdminCoachPrivateTimes({ coaches }: { coaches: { id: num
       <h3 id="coach-private-times-title" className="text-lg font-semibold">教練私人時段</h3>
       <p className="text-sm text-ink/60">查看所有教練（包括自己）已填寫的私人日期及時段；不顯示私人事項內容或備註。</p>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="text-sm">月份<input aria-label="私人時段月份" type="month" value={month} onChange={(event) => setMonth(event.target.value)} className="ml-2 rounded-lg border p-2" /></label>
+        <label className="text-sm">月份<select aria-label="私人時段月份" value={month} onChange={(event) => setMonth(event.target.value)} className="ml-2 rounded-lg border p-2">
+          {months.map((value) => <option key={value} value={value}>{value}</option>)}
+        </select></label>
         <label className="text-sm">教練<select aria-label="私人時段教練" value={coachId} onChange={(event) => setCoachId(event.target.value)} className="ml-2 rounded-lg border p-2">
           <option value="">全部教練</option>
           {coaches.map((coach) => <option key={coach.id} value={coach.id}>{coach.full_name}</option>)}
