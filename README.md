@@ -1,5 +1,8 @@
 # Zomate Fitness Frontend
 
+`[F004][S001]` Quick start: Admin homepage → 收款總覽 shows monthly/daily Admin-confirmed HKD and all pending amounts; 付款紀錄 opens the existing payment queue. Dates use Hong Kong confirmation time; missing data shows a dash.
+快速開始：Admin 首頁「收款總覽」可查看本月／今日 Admin 已確認港元及所有待確認總額，按「付款紀錄」進入原有付款頁；按香港確認時間計算，未載入顯示破折號。
+
 ### [F001][S001] Optional English name / 選填英文名
 
 The step-one readiness check accepts an empty English name. / 第一步英文名留空仍可正常按「下一步」。

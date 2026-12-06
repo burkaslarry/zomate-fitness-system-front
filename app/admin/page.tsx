@@ -41,6 +41,49 @@ function bookedScheduleDateLabel(day: string): string {
 
 type CheckinDay = { date: string; count: number };
 
+/** [F004][S001] Confirmation-based amounts are optional until the backend summary is available. */
+type PaymentSummary = {
+  date: string;
+  month: string;
+  confirmed_today: number;
+  confirmed_this_month: number;
+  pending_amount: number;
+  pending_unknown_amount_count: number;
+  confirmed_undated_count: number;
+};
+
+/** [F004][S001] Match attendance cards while keeping unavailable financial data distinct from zero. */
+function AdminPaymentSummary({ data }: { data?: PaymentSummary }) {
+  const money = new Intl.NumberFormat("en-HK", { style: "currency", currency: "HKD", currencyDisplay: "code" });
+  return (
+    <section aria-labelledby="payment-summary-title" className="rounded-2xl border-2 border-emerald-200/70 bg-surface p-5 shadow-sm md:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="payment-summary-title" className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink">收款總覽</h2>
+          <p className="mt-1 text-[13px] leading-5 text-ink/70">按 Admin 確認收款日期及香港時間計算；待確認金額包含所有日期。</p>
+        </div>
+        <Link href="/admin/payments" className="rounded-lg border border-emerald-300/60 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-ink hover:bg-emerald-100">付款紀錄 →</Link>
+      </div>
+      <dl className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
+        {[
+          { label: "每月總收款（Admin 已確認）", amount: data?.confirmed_this_month, date: data?.month },
+          { label: "每日總收款（Admin 已確認）", amount: data?.confirmed_today, date: data?.date },
+          { label: "待 Admin 確認總金額", amount: data?.pending_amount, date: "所有日期" },
+        ].map((card) => (
+          <div key={card.label} className="min-w-0 rounded-xl border border-ink/10 bg-canvas p-3 sm:p-4">
+            <dt className="text-xs text-ink/60">{card.label}</dt>
+            <dd className="mt-2 break-words text-[22px] font-semibold tabular-nums leading-tight text-ink">{card.amount === undefined ? "—" : money.format(card.amount)}</dd>
+            <p className="mt-1 text-[11px] text-ink/50">{card.date ?? "等待收款摘要"}</p>
+          </div>
+        ))}
+      </dl>
+      {!data ? <p role="status" className="mt-3 text-xs text-ink/60">收款摘要暫未載入，可到付款紀錄查看。</p> : null}
+      {data && data.pending_unknown_amount_count > 0 ? <p className="mt-3 text-xs text-amber-800">另有 {data.pending_unknown_amount_count} 筆待確認付款未填金額，未計入總額。</p> : null}
+      {data && data.confirmed_undated_count > 0 ? <p className="mt-3 text-xs text-ink/60">{data.confirmed_undated_count} 筆歷史已確認付款缺少確認日期，未計入每日／每月金額。</p> : null}
+    </section>
+  );
+}
+
 type DashboardCard =
   | { kind: "number"; label: string; value: number; href?: string; linkLabel?: string }
   | {
@@ -366,6 +409,8 @@ export default function AdminPage() {
         </section>
 
         <AdminBookedSchedule />
+
+        <AdminPaymentSummary data={summary.payment_summary as PaymentSummary | undefined} />
 
         <section className="rounded-2xl border-2 border-sky-200/70 bg-surface p-5 shadow-sm md:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
