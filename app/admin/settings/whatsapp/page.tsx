@@ -166,11 +166,12 @@ export default function AdminSettingsWhatsappPage() {
   const studentTemplates = templates.filter((t) => t.audience === "student");
   const coachTemplates = templates.filter((t) => t.audience === "coach");
 
-  function renderTemplateSection(label: string, rows: WaTemplate[]) {
+  /** [F005][S003] Keep student editors collapsed until staff explicitly opens them. */
+  function renderTemplateSection(label: string, rows: WaTemplate[], collapsed = false) {
     if (rows.length === 0) return null;
     return (
-      <section className="rounded-xl border border-ink/10 bg-surface p-5 shadow-sm ring-1 ring-ink/[0.04]">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-ink/55">{label}</h3>
+      <details open={collapsed ? undefined : true} className="rounded-xl border border-ink/10 bg-surface p-5 shadow-sm ring-1 ring-ink/[0.04]">
+        <summary className="cursor-pointer text-sm font-semibold uppercase tracking-wide text-ink/55">{label}（{rows.length}）</summary>
         <p className="mt-1 text-xs text-ink/50">可用變數：{PLACEHOLDER_HINT}</p>
         <div className="mt-4 grid gap-4">
           {rows.map((t) => (
@@ -201,7 +202,7 @@ export default function AdminSettingsWhatsappPage() {
             </div>
           ))}
         </div>
-      </section>
+      </details>
     );
   }
 
@@ -211,9 +212,7 @@ export default function AdminSettingsWhatsappPage() {
         <div>
           <h2 className="text-2xl font-semibold text-ink">Whatsapp 設定</h2>
           <p className="mt-1 text-sm text-ink/60">
-            編輯付款／收據確認訊息 template（學生、教練）。上傳收據或建立付款紀錄後，系統會依 template 寫入{" "}
-            <code className="rounded bg-canvas px-1 py-0.5 text-xs ring-1 ring-ink/10">zomate_fs_whatsapp_logs</code>
-            ，職員可複製到 WhatsApp 發送。Meta Cloud API 審批通過後可自動發送。
+            管理學生及教練訊息模板，查看 WhatsApp 發送設定及訊息紀錄。Meta 已接受代表 API 接收成功，送達情況須按實際回報確認。
           </p>
           {status ? <p className="mt-2 text-sm text-emerald-800">{status}</p> : null}
         </div>
@@ -242,7 +241,8 @@ export default function AdminSettingsWhatsappPage() {
             <div>
               <h3 className="text-sm font-semibold uppercase tracking-wide text-ink/55">Meta Cloud API 狀態</h3>
               <p className="mt-1 text-xs text-ink/50">
-                App under review 期間可先用 template 編輯 + log；審批後設定 Render env 即可自動發送。
+                {waStatus === null ? "狀態未載入，請重新整理。" : waStatus.enabled && waStatus.configured ? "自動發送已啟用，必要憑證已填寫。" : "自動發送尚未啟用或必要憑證未齊。"}
+                {" "}此處只檢查系統設定，不代表 Meta 審批、憑證有效性或訊息送達狀態。
               </p>
             </div>
             <Link
@@ -276,8 +276,8 @@ export default function AdminSettingsWhatsappPage() {
               </dd>
             </div>
             <div>
-              <dt className="text-ink/45">DB templates</dt>
-              <dd>{analytics?.templates_count ?? "—"}</dd>
+              <dt className="text-ink/45">DB templates（本機訊息模板）</dt>
+              <dd>{analytics?.templates_count ?? "—"} · 與 Meta 核准模板及 map keys 分開計算</dd>
             </div>
             <div>
               <dt className="text-ink/45">最後一筆 log</dt>
@@ -288,7 +288,7 @@ export default function AdminSettingsWhatsappPage() {
           </dl>
         </section>
 
-        {renderTemplateSection("Template · 學生", studentTemplates)}
+        {renderTemplateSection("Template · 學生", studentTemplates, true)}
         {renderTemplateSection("Template · 教練", coachTemplates)}
 
         <section className="space-y-3">

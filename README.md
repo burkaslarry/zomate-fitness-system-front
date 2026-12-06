@@ -1,5 +1,7 @@
 # Zomate Fitness Frontend
 
+`[F005][S003]` WhatsApp student template editors default to collapsed. API status reflects configuration only; DB template counts are separate from Meta mappings/approval. 學生模板預設收起；API 狀態只反映設定，DB 模板數量與 Meta 對應及審批分開。
+
 `[F003][S003]` Private-time month dropdown uses YYYY-MM, covering five years before/after the current month. 私人時段月份下拉選單以 YYYY-MM 顯示，可查看前後五年的月份。
 
 `[F003][S003]` Master quick start: 教練管理 → 教練私人時段; select month and coach (default all). Both Master accounts see their own and other coaches' dates/times, including all-day blocks, without titles or notes.
