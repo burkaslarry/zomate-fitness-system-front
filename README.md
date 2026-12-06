@@ -1,5 +1,8 @@
 # Zomate Fitness Frontend
 
+`[F003][S003]` Master quick start: 教練管理 → 教練私人時段; select month and coach (default all). Both Master accounts see their own and other coaches' dates/times, including all-day blocks, without titles or notes.
+Master 快速開始：「教練管理」上方「教練私人時段」可按月份／教練查看（預設全部），包含自己及其他教練；只顯示日期時段，不顯示私人內容或備註。
+
 `[F003][S003]` Quick start: staff coach day/month calendars include personal busy periods; private notes are excluded by the backend. 快速開始：職員教練日／月曆顯示私人事項時段，私人備註由後端隱藏。
 
 `[F004][S001]` Quick start: Admin homepage → 收款總覽 shows monthly/daily Admin-confirmed HKD and all pending amounts; 付款紀錄 opens the existing payment queue. Dates use Hong Kong confirmation time; missing data shows a dash.

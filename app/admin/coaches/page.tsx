@@ -14,6 +14,7 @@ import { api } from "../../../lib/api";
 import { getAuthSession } from "../../../lib/auth";
 import type { CoachDto, CourseCategoryDto } from "../../../types/api";
 import SelectAsync from "../../../components/forms/select-async";
+import AdminCoachPrivateTimes from "../../../components/admin-coach-private-times";
 
 type EditForm = {
   full_name: string;
@@ -198,6 +199,8 @@ export default function AdminCoachesPage() {
     <BackendShell title="教練管理">
       <div className="mx-auto max-w-5xl space-y-5">
         <h2 className="text-xl font-semibold text-ink sm:text-2xl">教練管理</h2>
+
+        {isAdmin && <AdminCoachPrivateTimes coaches={rows} />}
 
         <div className="flex flex-wrap items-end gap-3 rounded-xl border border-ink/10 bg-surface p-4 shadow-sm ring-1 ring-ink/[0.04]">
           <label className="space-y-1 text-sm">
