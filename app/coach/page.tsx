@@ -14,6 +14,7 @@ import CoachCategoryFilter from "../../components/coach-category-filter";
 import { alertApiError, api } from "../../lib/api";
 import { getAuthSession } from "../../lib/auth";
 import { todayHktDate } from "../../lib/format-hkt";
+import { personalBlockToSessionRows, type PersonalBlockDto } from "../../lib/coach-personal-blocks";
 
 type CoachOpt = { id: number; full_name: string };
 type SessionRow = {
@@ -80,7 +81,9 @@ export default function CoachStaffDayPage() {
         day: selectedDay,
         categoryIds: categoryIds.length ? categoryIds : undefined
       })) as SessionRow[];
-      setSessions(rows ?? []);
+      // [F003][S003] Show coach busy periods alongside lessons without private notes.
+      const blocks = await api.coachListPersonalBlocks({ coach_id: Number(coachId), day: selectedDay }) as PersonalBlockDto[];
+      setSessions([...(rows ?? []), ...blocks.flatMap(personalBlockToSessionRows)]);
       setStatus("");
     } catch (e) {
       setSessions([]);

@@ -23,6 +23,7 @@ import {
   sessionRedeemedPairKey
 } from "../../../lib/coach-sessions";
 import { formatHktDateTime, todayHktDate } from "../../../lib/format-hkt";
+import { personalBlockToSessionRows, type PersonalBlockDto } from "../../../lib/coach-personal-blocks";
 
 type CoachOpt = { id: number; full_name: string; phone: string; branch_id: number | null };
 
@@ -203,7 +204,16 @@ export default function CoachCalendarPage() {
         toDate: rangeTo,
         categoryIds: categoryIds.length ? categoryIds : undefined
       })) as CoachSessionRow[];
-      setSessions(rows ?? []);
+      // [F003][S003] Staff calendar includes busy periods; private notes are stripped by the API.
+      const blocks = await api.coachListPersonalBlocks({
+        coach_id: coachId === "all" ? undefined : Number(coachId),
+        from_date: rangeFrom, to_date: rangeTo,
+      }) as (PersonalBlockDto & { coach_id: number })[];
+      const personalRows = blocks.flatMap((block) => personalBlockToSessionRows(block).map((row) => ({
+        ...row, coach_id: block.coach_id,
+        coach_name: coaches.find((coach) => coach.id === block.coach_id)?.full_name ?? "",
+      })));
+      setSessions([...(rows ?? []), ...personalRows]);
       setStatus("");
     } catch (e) {
       setSessions([]);
@@ -211,7 +221,7 @@ export default function CoachCalendarPage() {
     } finally {
       setLoading(false);
     }
-  }, [portalResolved, coachId, rangeFrom, rangeTo, categoryIds]);
+  }, [portalResolved, coachId, rangeFrom, rangeTo, categoryIds, coaches]);
 
   useEffect(() => {
     void loadMonth();

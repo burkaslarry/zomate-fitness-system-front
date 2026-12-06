@@ -1,5 +1,7 @@
 # Zomate Fitness Frontend
 
+`[F003][S003]` Quick start: staff coach day/month calendars include personal busy periods; private notes are excluded by the backend. 快速開始：職員教練日／月曆顯示私人事項時段，私人備註由後端隱藏。
+
 `[F004][S001]` Quick start: Admin homepage → 收款總覽 shows monthly/daily Admin-confirmed HKD and all pending amounts; 付款紀錄 opens the existing payment queue. Dates use Hong Kong confirmation time; missing data shows a dash.
 快速開始：Admin 首頁「收款總覽」可查看本月／今日 Admin 已確認港元及所有待確認總額，按「付款紀錄」進入原有付款頁；按香港確認時間計算，未載入顯示破折號。
 
