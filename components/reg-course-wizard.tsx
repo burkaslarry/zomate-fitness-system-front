@@ -39,14 +39,15 @@ function isValidRenewalAmount(raw: string): boolean {
   return Number.isFinite(n) && n > 0;
 }
 
+/** [F002][S003] Installments may be zero; the package total must remain positive. */
 function parseAmount(raw: string): number | null {
   const t = raw.trim().replace(/,/g, "");
   if (!t) return null;
   const n = Number(t);
-  return Number.isFinite(n) && n > 0 ? n : null;
+  return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-function splitInstallmentAmounts(total: number, count: 3 | 5): string[] {
+function splitInstallmentAmounts(total: number, count: 2 | 3 | 5): string[] {
   const per = Math.floor(total / count);
   const remainder = total - per * count;
   const amounts = Array.from({ length: count }, () => per);
@@ -56,7 +57,7 @@ function splitInstallmentAmounts(total: number, count: 3 | 5): string[] {
 
 function amountsMatchTotal(parts: string[], totalRaw: string): boolean {
   const total = parseAmount(totalRaw);
-  if (total == null) return false;
+  if (total == null || total <= 0) return false;
   if (!parts.every((raw) => parseAmount(raw) != null)) return false;
   const sum = parts.reduce((acc, raw) => acc + (parseAmount(raw) ?? 0), 0);
   return Math.abs(sum - total) < 0.01;
@@ -171,7 +172,7 @@ export default function RegCourseWizard({
   const [purchaseSummary, setPurchaseSummary] = useState<PurchaseSummary | null>(null);
   const [fullPay, setFullPay] = useState(true);
   const [installmentPay, setInstallmentPay] = useState(false);
-  const [installmentCount, setInstallmentCount] = useState<3 | 5>(3);
+  const [installmentCount, setInstallmentCount] = useState<2 | 3 | 5>(3);
   const [installmentAmounts, setInstallmentAmounts] = useState<string[]>(["", "", ""]);
   const [installmentAmountsTouched, setInstallmentAmountsTouched] = useState(false);
   const [alreadyTakenText, setAlreadyTakenText] = useState("0");
@@ -389,7 +390,7 @@ export default function RegCourseWizard({
     setInstallmentAmountsTouched(false);
   }
 
-  function selectInstallmentCount(n: 3 | 5) {
+  function selectInstallmentCount(n: 2 | 3 | 5) {
     setInstallmentCount(n);
     setInstallmentAmounts((prev) => Array.from({ length: n }, (_, i) => prev[i] ?? ""));
     setInstallmentAmountsTouched(false);
@@ -879,7 +880,7 @@ export default function RegCourseWizard({
             {installmentPay ? (
               <div className="ml-1 space-y-3 border-l-2 border-amber-200 pl-4 pt-1">
                 <div className="flex flex-wrap gap-4">
-                  {([3, 5] as const).map((n) => (
+                  {([2, 3, 5] as const).map((n) => (
                     <label key={n} className="flex cursor-pointer items-center gap-2 text-xs sm:text-sm">
                       <input
                         type="radio"
@@ -894,7 +895,7 @@ export default function RegCourseWizard({
                 </div>
                 <div className="space-y-2">
                   <p className="text-xs text-ink/60">
-                    各期金額（預設總額 ÷ 期數，可改；加總須等於應付總金額）
+                    各期金額（可填 0；加總須等於應付總金額）
                   </p>
                   {installmentAmounts.slice(0, installmentCount).map((raw, index) => (
                     <label key={index} className="flex items-center gap-2 text-sm">

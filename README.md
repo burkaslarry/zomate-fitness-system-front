@@ -1,5 +1,8 @@
 # Zomate Fitness Frontend
 
+`[F002][S003]` Course registration supports 2, 3 or 5 installments; individual amounts may be zero when their sum matches the positive package total.
+報 Course 可選 2／3／5 期；個別期數可填 $0，各期加總須等於正數課程總額。
+
 `[F005][S003]` WhatsApp student template editors default to collapsed. API status reflects configuration only; DB template counts are separate from Meta mappings/approval. 學生模板預設收起；API 狀態只反映設定，DB 模板數量與 Meta 對應及審批分開。
 
 `[F003][S003]` Private-time month dropdown uses YYYY-MM, covering five years before/after the current month. 私人時段月份下拉選單以 YYYY-MM 顯示，可查看前後五年的月份。
