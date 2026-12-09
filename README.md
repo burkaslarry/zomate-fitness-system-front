@@ -310,3 +310,12 @@ Five views share confirmed appointments: Agenda, Day, 3 days, Week and Month. Ta
 五個檢視共用已確認排程：行程、日、3 日、週、月。按期間標題展開迷你月曆，可揀日期及切換月份；有課堂嘅日期顯示色點。3 日檢視完整適應手機寬度，週檢視固定左側時間欄；時間表自動定位至最早課堂附近。學生有固定課堂色塊，按下可睇完整資料。手機付款提醒可展開，先顯示日曆，再列出可展開嘅當日課堂操作及待排期學員；桌面維持上方展開操作。
 
 Verification / 驗證：`tests/mobile-coach-calendar.spec.ts` covers 320/375/430px, three-day navigation, mini month selection, complete agenda, overflow details and pinned time labels. Calendar/payment, signature and same-day booking regressions also pass.
+
+### Master proxy check-in / Master 代簽到
+
+`[F003][S010]` Master opens `/admin` → today's booked-student schedule →
+**代簽到（Master）** and confirms the normal lesson debit. The API verifies Master
+authorization. Coaches and clerks ask Master to handle special cases.
+Master 於後台今日預約卡按「代簽到（Master）」確認；早上缺席、下午到場可於當日處理。
+教練／職員沒有代簽到權限，須通知 Master。
+Implementation: `app/admin/page.tsx`, `lib/api.ts`.

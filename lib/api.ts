@@ -406,6 +406,9 @@ export const csvUrl = {
 };
 
 export const api = {
+  /** [F003][S010] Master-only proxy attendance using the existing check-in ledger. */
+  masterSessionCheckin: (enrollmentId: number, sessionDate: string) =>
+    request(`/api/admin/sessions/${enrollmentId}/master-checkin`, { method: "POST", body: JSON.stringify({ session_date: sessionDate }) }),
   /** [F003][S005] Master-only correction of a manually entered attendance date. */
   updateCourseAttendanceDate: (courseId: number, attendanceId: number, payload: { session_date: string; reason: string }) =>
     request(`/api/admin/courses/${courseId}/attendance/${attendanceId}/date`, { method: "PATCH", body: JSON.stringify(payload) }),

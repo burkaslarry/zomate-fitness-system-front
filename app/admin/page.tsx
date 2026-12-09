@@ -10,7 +10,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import BackendShell from "../../components/backend-shell";
-import { api } from "../../lib/api";
+import { api, formatApiError } from "../../lib/api";
+import { getAuthSession } from "../../lib/auth";
 import type { CoachSessionRow } from "../../lib/coach-sessions";
 
 type Summary = Record<string, unknown>;
@@ -104,6 +105,9 @@ type DashboardCard =
  *        The sessions endpoint omits cancelled enrollments and cancelled lesson slots.
  */
 function AdminBookedSchedule() {
+  const [isMaster, setIsMaster] = useState(false);
+  const [checkingIn, setCheckingIn] = useState<number | null>(null);
+  const [checkinMessage, setCheckinMessage] = useState("");
   const [selectedDay, setSelectedDay] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const [result, setResult] = useState<{
@@ -116,6 +120,11 @@ function AdminBookedSchedule() {
   // [F008][S007] Set today's date after mount so prerendering cannot freeze the default date.
   useEffect(() => {
     setSelectedDay(hongKongToday());
+    // [F003][S010] Server auth metadata controls visibility; API enforces Master authorization.
+    const syncMaster = () => setIsMaster(getAuthSession()?.isMasterAdmin === true);
+    syncMaster();
+    window.addEventListener("zomate_auth_session_changed", syncMaster);
+    return () => window.removeEventListener("zomate_auth_session_changed", syncMaster);
   }, []);
 
   // [F008][S007] Ignore obsolete requests when users change dates or leave the page.
@@ -150,6 +159,22 @@ function AdminBookedSchedule() {
   const error = loading ? "" : result?.error ?? "";
   const studentCount = new Set(sessions.map((session) => session.student_id)).size;
 
+  /** [F003][S010] Confirm the selected booking and refresh attendance after a Master proxy debit. */
+  async function masterCheckin(session: CoachSessionRow) {
+    if (checkingIn !== null || !window.confirm(`確認替 ${session.student_name} 簽到？\n${session.session_date} ${session.start_time}–${session.end_time}\n${session.course_title}\n將按此預約正常扣堂，並記錄 Master 操作。`)) return;
+    setCheckingIn(session.enrollment_id);
+    setCheckinMessage("");
+    try {
+      await api.masterSessionCheckin(session.enrollment_id, session.session_date);
+      setCheckinMessage(`已替 ${session.student_name} 簽到。`);
+      setRefreshKey((value) => value + 1);
+    } catch (error) {
+      setCheckinMessage(formatApiError(error));
+    } finally {
+      setCheckingIn(null);
+    }
+  }
+
   return (
     <section aria-labelledby="booked-schedule-title" className="rounded-2xl border-2 border-primary/25 bg-surface p-5 shadow-sm md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -176,6 +201,7 @@ function AdminBookedSchedule() {
         <button type="button" disabled={loading} onClick={() => setRefreshKey((value) => value + 1)} className="rounded-lg border border-primary/40 bg-primary/15 px-3 py-2 text-sm font-medium text-ink hover:bg-primary/25 disabled:opacity-50">{loading ? "載入中…" : error ? "重試" : "重新整理"}</button>
       </div>
       <div className="mt-4" aria-busy={loading} aria-live="polite">
+        {checkinMessage && <p role="status" className="mb-3 rounded-lg border border-primary/30 bg-canvas px-3 py-2 text-sm text-ink">{checkinMessage}</p>}
         {loading ? (
           <p role="status" className="rounded-xl bg-canvas px-4 py-6 text-sm text-ink/60">正在載入已預約學生排程…</p>
         ) : error ? (
@@ -196,6 +222,12 @@ function AdminBookedSchedule() {
                     <p className="mt-2 break-words text-sm text-ink/75">{session.category_name} · {session.course_title}</p>
                     <p className="mt-1 break-words text-xs text-ink/60">教練：{session.coach_name || "未指派"} · 分店：{session.branch_name || "—"}</p>
                     <p className="mt-2 text-xs text-ink/60">{session.attendance_status || "未簽到"}</p>
+                    {/* [F003][S010] Same-day exception handling belongs exclusively to Master. */}
+                    {isMaster && session.session_date === hongKongToday() && session.attendance_status !== "已簽到" && (
+                      <button type="button" disabled={checkingIn !== null} onClick={() => void masterCheckin(session)} className="mt-3 rounded-lg border border-primary/40 bg-primary/15 px-4 py-2 text-sm font-semibold text-ink hover:bg-primary/25 disabled:opacity-50">
+                        {checkingIn === session.enrollment_id ? "簽到中…" : "代簽到（Master）"}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
