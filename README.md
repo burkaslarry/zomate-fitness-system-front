@@ -1,5 +1,8 @@
 # Zomate Fitness Frontend
 
+`[F004][S002]` Master first-payment deduction accepts 0.5-credit increments and explicitly confirms attendance on actual booked dates; students need no additional QR for recorded first lessons.
+Master 首期扣堂支援每 0.5 堂，確認已實際上課及按排程記錄出勤；已記錄首堂毋須再掃 QR。
+
 `[F003][S005]` Course history displays API-calculated unbooked credits, preserving 1.5-hour bookings rather than subtracting appointment counts.
 逐堂記錄的待排課堂數由 API 按已排時數計算；兩次 1.5 小時等於已排 3 堂。
 

@@ -365,8 +365,8 @@ export default function PaymentRecordsTable({
   async function handleConfirmPayment() {
     if (!detailRow || getAuthSession()?.role !== "ADMIN" || confirmBusy) return;
     const deduction = (detailRow.installment_no ?? 1) === 1 ? Number(deductLessons) : 0;
-    if (!deductLessons.trim() || !Number.isInteger(deduction) || deduction < 0 || deduction > 999) {
-      setUploadStatus("扣堂數必須為 0–999 的整數。");
+    if (!deductLessons.trim() || !Number.isInteger(deduction * 2) || deduction < 0 || deduction > 999) {
+      setUploadStatus("扣堂數必須為 0–999，以 0.5 堂為單位。");
       return;
     }
     const isCategoryInstallment =
@@ -375,7 +375,7 @@ export default function PaymentRecordsTable({
     const installmentNo = detailRow.installment_no ?? 1;
     if (
       !window.confirm(
-        `已核對此筆付款（第 ${installmentNo} 期）？\n確認後扣除首 ${deduction} 堂，並發出 WhatsApp（付款狀態：付款已確認）及相應 PIN。`
+        `已核對此筆付款（第 ${installmentNo} 期）？\n確認首 ${deduction} 堂已實際上課，按已排日期記錄教練出勤及扣堂；已簽到課堂不重複扣堂。並發出 WhatsApp（付款狀態：付款已確認）及相應 PIN。`
       )
     ) {
       return;
@@ -788,8 +788,8 @@ export default function PaymentRecordsTable({
               {/* [F004][S002] Initial deduction is optional and applies only to first-period confirmation. */}
               {canConfirmPayment && getAuthSession()?.isMasterAdmin === true && (detailRow.installment_no ?? 1) === 1 && canConfirmPaymentRow(detailRow, Boolean(noDocumentById[detailRow.id])) ? (
                 <label className="mt-3 block text-sm">確認付款時扣除首幾堂
-                  <input aria-label="確認付款扣除堂數" type="number" min="0" step="1" required value={deductLessons} disabled={confirmBusy || countBusy} onChange={(event) => setDeductLessons(event.target.value)} className="mt-1 w-full rounded-lg border border-ink/20 p-2" />
-                  <span className="mt-1 block text-xs text-ink/60">只限 Master、首期確認。預設 0，不扣堂；扣堂後請到學生課程逐堂記錄核對並修正實際上課日期。</span>
+                  <input aria-label="確認付款扣除堂數" type="number" min="0" step="0.5" required value={deductLessons} disabled={confirmBusy || countBusy} onChange={(event) => setDeductLessons(event.target.value)} className="mt-1 w-full rounded-lg border border-ink/20 p-2" />
+                  <span className="mt-1 block text-xs text-ink/60">只限 Master、首期確認。預設 0；只填已實際上課的首堂時數（1.5 小時填 1.5），按已排日期計入教練出勤，學生毋須再掃 QR。未上課請填 0。</span>
                 </label>
               ) : null}
               <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-ink/[0.06] pt-4">
