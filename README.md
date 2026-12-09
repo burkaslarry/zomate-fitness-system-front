@@ -1,5 +1,8 @@
 # Zomate Fitness Frontend
 
+`[F003][S005]` Course history displays API-calculated unbooked credits, preserving 1.5-hour bookings rather than subtracting appointment counts.
+逐堂記錄的待排課堂數由 API 按已排時數計算；兩次 1.5 小時等於已排 3 堂。
+
 `[F002][S003]` Course registration supports 2, 3 or 5 installments; individual amounts may be zero when their sum matches the positive package total.
 報 Course 可選 2／3／5 期；個別期數可填 $0，各期加總須等於正數課程總額。
 

@@ -12,6 +12,7 @@ export default function CourseLessonHistory({ studentId, courseId, total, prior 
   studentId: number; courseId: number; total: number; prior?: number; onUpdated?: () => void;
 }) {
   const [lessons, setLessons] = useState<Lesson[] | null>(null);
+  const [unbookedCredits, setUnbookedCredits] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -23,7 +24,14 @@ export default function CourseLessonHistory({ studentId, courseId, total, prior 
     setLessons(null);
     setError("");
     api.studentCourseLessons(studentId, courseId)
-      .then(result => { if (active) setLessons((result as { lessons: Lesson[] }).lessons); })
+      .then(result => {
+        /** [F003][S005] Preserve server-calculated fractional booking capacity. */
+        if (active) {
+          const history = result as { lessons: Lesson[]; unbooked_credits?: number };
+          setLessons(history.lessons);
+          setUnbookedCredits(history.unbooked_credits ?? null);
+        }
+      })
       .catch(() => { if (active) setError("未能載入逐堂記錄，請收起後重新開啟。"); });
     if (isMaster) api.courseLessonCounts(courseId).then(result => {
       const counts = result as { attended_lessons: number; total_lessons: number };
@@ -33,7 +41,6 @@ export default function CourseLessonHistory({ studentId, courseId, total, prior 
   }, [studentId, courseId, revision, isMaster]);
   if (error) return <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>;
   if (!lessons) return <p role="status" className="mt-3 text-sm text-ink/60">載入逐堂記錄…</p>;
-  const scheduled = lessons.filter(row => row.status !== "已取消").length;
   return <section aria-label="逐堂簽到記錄" className="mt-3 border-t border-ink/10 pt-3">
     <h4 className="font-semibold">逐堂簽到記錄</h4>
     {isMaster && <form className="my-3 space-y-2 rounded border border-ink/15 p-3" onSubmit={async event => {
@@ -76,6 +83,6 @@ export default function CourseLessonHistory({ studentId, courseId, total, prior 
         </form>}
       </li>)}
     </ol>
-    <p className="mt-2 text-sm text-ink/60">待排課：{Math.max(0, total - scheduled)} 堂</p>
+    {unbookedCredits !== null && <p className="mt-2 text-sm text-ink/60">待排課：{unbookedCredits} 堂</p>}
   </section>;
 }
