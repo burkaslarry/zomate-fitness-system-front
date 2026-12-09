@@ -3,8 +3,8 @@
 /**
  * [F002][S003]
  * Feature: Course Entry & Automation
- * Step: Shared reg-course — package size, 以上堂數, payment / installments
- * Logic: Look up member → branch/category/lessons (+ prior lessons) → checkout + course/PIN.
+ * Step: Shared reg-course — package size, today's first attendance, payment / installments
+ * Logic: Look up member → branch/category/lessons → checkout + course/PIN + optional attendance.
  */
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -78,7 +78,7 @@ function buildAutoCoursePayload(opts: {
   coachId: number;
   studentId: number;
   totalLessons: number;
-  lessonsAlreadyTaken?: number;
+  firstLessonCompletedToday?: boolean;
   totalInstallments: number;
   installmentAmounts?: number[];
   remarks?: string;
@@ -100,7 +100,7 @@ function buildAutoCoursePayload(opts: {
     course_start_date: now.toISOString().slice(0, 10),
     lesson_weekdays: [pythonWeekdayFromDate(now)],
     total_lessons: opts.totalLessons,
-    lessons_already_taken: opts.lessonsAlreadyTaken ?? 0,
+    first_lesson_completed_today: opts.firstLessonCompletedToday ?? false,
     total_installments: opts.totalInstallments,
     installment_amounts: opts.installmentAmounts,
     coach_schedule_note: opts.remarks?.trim() || undefined,
@@ -128,6 +128,7 @@ type PurchaseSummary = {
   totalAmount: string;
   approvedMessage: string;
   remainingBalance: number | null;
+  firstLessonCheckedIn: boolean;
   paymentMethod: string;
   coachName: string;
   branchName: string;
@@ -175,7 +176,8 @@ export default function RegCourseWizard({
   const [installmentCount, setInstallmentCount] = useState<2 | 3 | 5>(3);
   const [installmentAmounts, setInstallmentAmounts] = useState<string[]>(["", "", ""]);
   const [installmentAmountsTouched, setInstallmentAmountsTouched] = useState(false);
-  const [alreadyTakenText, setAlreadyTakenText] = useState("0");
+  /** [F002][S003] Today's first lesson is explicit; historical packages use the import screen. */
+  const [firstLessonCompletedToday, setFirstLessonCompletedToday] = useState(false);
   const [remarks, setRemarks] = useState("");
   /** [F002][S003] Companion B — required when category is 一對二. */
   const [partnerPhoneText, setPartnerPhoneText] = useState("");
@@ -287,7 +289,7 @@ export default function RegCourseWizard({
     setInstallmentCount(3);
     setInstallmentAmounts(["", "", ""]);
     setInstallmentAmountsTouched(false);
-    setAlreadyTakenText("0");
+    setFirstLessonCompletedToday(false);
     setRemarks("");
     setPartnerPhoneText("");
     setPartnerProfile(null);
@@ -458,7 +460,6 @@ export default function RegCourseWizard({
 
   function goCategoryNext() {
     const lessons = Number(lessonsText);
-    const alreadyTaken = Number(alreadyTakenText || "0");
     if (!branchId) {
       alertApiError(new Error("請選擇上課分店"));
       return;
@@ -469,10 +470,6 @@ export default function RegCourseWizard({
     }
     if (!Number.isFinite(lessons) || lessons < 1 || lessons > 999) {
       alertApiError(new Error("請輸入堂數（1–999）"));
-      return;
-    }
-    if (!Number.isFinite(alreadyTaken) || alreadyTaken < 0 || alreadyTaken > lessons) {
-      alertApiError(new Error("以上堂數須為 0 至總堂數之間"));
       return;
     }
     if (isDuoCategoryName(selectedCategoryName)) {
@@ -523,14 +520,9 @@ export default function RegCourseWizard({
       }
     }
     const lessons = Number(lessonsText);
-    const alreadyTaken = Number(alreadyTakenText || "0");
     const resolvedBranchId = typeof branchId === "number" ? branchId : null;
     if (!resolvedBranchId) {
       alertApiError(new Error("請選擇上課分店"));
-      return;
-    }
-    if (!Number.isFinite(alreadyTaken) || alreadyTaken < 0 || alreadyTaken > lessons) {
-      alertApiError(new Error("以上堂數須為 0 至總堂數之間"));
       return;
     }
     if (isDuoCategoryName(selectedKind.name)) {
@@ -547,7 +539,7 @@ export default function RegCourseWizard({
       : null;
     const noteParts = [`[${selectedKind.name}] 教練 ${selectedCoach?.full_name ?? coachId}`];
     if (remarks.trim()) noteParts.push(remarks.trim());
-    if (alreadyTaken > 0) noteParts.push(`已上 ${alreadyTaken} 堂`);
+    if (firstLessonCompletedToday) noteParts.push("今日首堂已完成，提交時簽到");
     if (installmentPay) {
       noteParts.push(`分期 ${totalInstallments} 期 · 總 HKD ${totalAmount}（${installmentBreakdown}）`);
     } else {
@@ -577,7 +569,7 @@ export default function RegCourseWizard({
         coachId: Number(coachId),
         studentId: member.id,
         totalLessons: lessons,
-        lessonsAlreadyTaken: alreadyTaken,
+        firstLessonCompletedToday,
         totalInstallments,
         installmentAmounts: installmentPay
           ? installmentAmounts.map((raw) => parseAmount(raw) ?? 0)
@@ -615,7 +607,8 @@ export default function RegCourseWizard({
         amountPaid: firstInstallmentAmount,
         totalAmount,
         approvedMessage: hidePin ? "" : (courseRes.payment_whatsapp?.student?.message ?? ""),
-        remainingBalance: lessons - alreadyTaken,
+        remainingBalance: lessons - (firstLessonCompletedToday ? 1 : 0),
+        firstLessonCheckedIn: firstLessonCompletedToday,
         paymentMethod: method,
         coachName: selectedCoach?.full_name ?? "—",
         branchName: selectedBranch?.name ?? "—",
@@ -764,17 +757,20 @@ export default function RegCourseWizard({
               className="mt-1 w-full rounded-lg border border-ink/10 bg-canvas px-3 py-2.5 text-base sm:text-sm"
             />
           </label>
-          <label className="block text-sm">
-            <span className="text-ink/70">堂數（已上）</span>
+          {/* [F002][S003] Explicit same-day attendance replaces the ambiguous prior-count field. */}
+          <label className="flex items-start gap-3 rounded-lg border border-ink/10 p-3 text-sm">
             <input
-              inputMode="numeric"
-              pattern="[0-9]*"
-              value={alreadyTakenText}
-              onChange={(e) => setAlreadyTakenText(digitsOnlyLessons(e.target.value) || "0")}
-              placeholder="0"
-              className="mt-1 w-full rounded-lg border border-ink/10 bg-canvas px-3 py-2.5 text-base sm:text-sm"
+              type="checkbox"
+              checked={firstLessonCompletedToday}
+              onChange={(e) => setFirstLessonCompletedToday(e.target.checked)}
+              className="mt-1 h-4 w-4"
             />
-            <span className="mt-1 block text-xs text-ink/50">會從餘堂扣減；剩餘 = 總堂數 − 以上堂數</span>
+            <span>
+              今日學生付款時已完成首堂（1 小時），提交時同時簽到
+              <span className="mt-1 block text-xs text-ink/60">
+                提交後會以香港當日及提交時間記錄簽到，扣 1 堂（1 小時），並計入教練出勤。未上首堂請勿勾選。舊 package 請使用舊課程匯入介面。
+              </span>
+            </span>
           </label>
           {duoCategorySelected ? (
             <label className="block text-sm">
@@ -837,7 +833,7 @@ export default function RegCourseWizard({
           </h2>
           <p className="text-xs text-ink/55">
             {filteredCategories.find((c) => c.id === categoryId)?.name} · {lessonsText} 堂
-            {Number(alreadyTakenText || "0") > 0 ? ` · 已上 ${alreadyTakenText} 堂` : ""}
+            {firstLessonCompletedToday ? " · 今日首堂已完成，提交後簽到及扣 1 堂" : ""}
           </p>
 
           <label className="block text-sm">
@@ -1036,6 +1032,12 @@ export default function RegCourseWizard({
               <dt className="text-emerald-800/70">餘額</dt>
               <dd>{purchaseSummary.remainingBalance ?? "—"} 堂</dd>
             </div>
+            {purchaseSummary.firstLessonCheckedIn ? (
+              <div>
+                <dt className="text-ink/55">今日首堂</dt>
+                <dd className="font-medium text-emerald-700">已簽到，已扣 1 堂（1 小時）</dd>
+              </div>
+            ) : null}
           </dl>
 
           {mode === "staff" && purchaseSummary.studentPhone && purchaseSummary.approvedMessage ? (
