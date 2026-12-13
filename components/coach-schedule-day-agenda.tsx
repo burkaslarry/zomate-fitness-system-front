@@ -54,7 +54,8 @@ export default function CoachScheduleDayAgenda({
           <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${attended ? "bg-emerald-100 text-emerald-800" : "bg-blue-100 text-blue-800"}`}>{status}</span>
           <button type="button" aria-label={`${s.student_name}課堂選項`} aria-expanded={expanded === key} onClick={() => setExpanded(expanded === key ? null : key)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-0 bg-transparent text-xl text-blue-700">⋯</button>
         </div>
-        {expanded === key && <div className="space-y-2 border-t border-black/5 p-3"><p className="text-sm">{s.course_title} · {s.branch_name} · {s.attendance_status}</p>{attended ? <p className="text-sm text-ink/55">已簽到課堂已鎖定。</p> : !isPastDay && <div className="flex gap-2">{onReschedule && !personal && <button type="button" onClick={() => onReschedule(s)} className="min-h-11 flex-1 rounded-xl border border-blue-200 bg-white px-3 text-sm">改期</button>}{onCancel && <button type="button" onClick={() => onCancel(s)} className="min-h-11 flex-1 rounded-xl border border-red-200 bg-white px-3 text-sm text-red-800">{personal ? "移除事項" : "取消今堂"}</button>}</div>}</div>}
+         {/* [F003][S009] Keep past unchecked lessons cancellable; rescheduling retains its date gate. */}
+         {expanded === key && <div className="space-y-2 border-t border-black/5 p-3"><p className="text-sm">{s.course_title} · {s.branch_name} · {s.attendance_status}</p>{attended ? <p className="text-sm text-ink/55">已簽到課堂已鎖定。</p> : <div className="flex gap-2">{onReschedule && !personal && !isPastDay && <button type="button" onClick={() => onReschedule(s)} className="min-h-11 flex-1 rounded-xl border border-blue-200 bg-white px-3 text-sm">改期</button>}{onCancel && (!personal || !isPastDay) && <button type="button" onClick={() => onCancel(s)} className="min-h-11 flex-1 rounded-xl border border-red-200 bg-white px-3 text-sm text-red-800">{personal ? "移除事項" : "代取消"}</button>}</div>}</div>}
         <CoachBookingRemark session={s} actionsVisible={expanded === key} />
       </li>;
     })}</ul>}
@@ -118,9 +119,10 @@ export default function CoachScheduleDayAgenda({
                 {sessionBalanceLabel(s) ? <p className="mt-1 text-sm font-semibold">{sessionBalanceLabel(s)}</p> : null}
                 <p className="mt-0.5 text-[11px] text-ink/45">{s.course_title} · {s.attendance_status}{s.attendance_status === "已簽到" ? "（已鎖定）" : ""}</p>
               </div>
-              {!isPastDay && s.attendance_status !== "已簽到" && (onReschedule || onCancel) ? (
+              {/* [F003][S009] Cancellation remains available for past unchecked lessons. */}
+              {(!isPastDay || !s.personal_block_id) && s.attendance_status !== "已簽到" && (onReschedule || onCancel) ? (
                 <div className="flex w-full gap-2 sm:w-auto">
-                  {onReschedule && !s.personal_block_id ? (
+                  {onReschedule && !s.personal_block_id && !isPastDay ? (
                     <button
                       type="button"
                       onClick={() => onReschedule(s)}
@@ -135,7 +137,7 @@ export default function CoachScheduleDayAgenda({
                       onClick={() => onCancel(s)}
                       className="min-h-11 flex-1 shrink-0 rounded-lg border border-red-300/70 bg-red-50 px-3 py-2 text-xs font-semibold text-red-900 sm:flex-none"
                     >
-                      {s.personal_block_id ? "移除事項" : "取消今堂"}
+                      {s.personal_block_id ? "移除事項" : "代取消"}
                     </button>
                   ) : null}
                 </div>

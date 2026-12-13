@@ -107,6 +107,8 @@ type DashboardCard =
 function AdminBookedSchedule() {
   const [isMaster, setIsMaster] = useState(false);
   const [checkingIn, setCheckingIn] = useState<number | null>(null);
+  // [F003][S009] Serialize proxy actions while a cancellation is in flight.
+  const [cancelling, setCancelling] = useState<number | null>(null);
   const [checkinMessage, setCheckinMessage] = useState("");
   const [selectedDay, setSelectedDay] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -175,6 +177,19 @@ function AdminBookedSchedule() {
     }
   }
 
+  /** [F003][S009] Cancel the original booked date, including unchecked past sessions. */
+  async function proxyCancel(session: CoachSessionRow) {
+    if (checkingIn !== null || cancelling !== null || !window.confirm(`確認替 ${session.student_name} 取消這一堂？\n${session.session_date} ${session.start_time}–${session.end_time}\n${session.course_title}\n只取消此預約，不扣堂；其他課堂及付款保留。`)) return;
+    setCancelling(session.enrollment_id);
+    setCheckinMessage("");
+    try {
+      await api.coachCancelSession(session.enrollment_id, session.original_session_date || session.session_date, { coach_id: session.coach_id ?? undefined });
+      setCheckinMessage(`已替 ${session.student_name} 取消這一堂。`);
+      setRefreshKey(value => value + 1);
+    } catch (error) { setCheckinMessage(formatApiError(error)); }
+    finally { setCancelling(null); }
+  }
+
   return (
     <section aria-labelledby="booked-schedule-title" className="rounded-2xl border-2 border-primary/25 bg-surface p-5 shadow-sm md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -224,10 +239,12 @@ function AdminBookedSchedule() {
                     <p className="mt-2 text-xs text-ink/60">{session.attendance_status || "未簽到"}</p>
                     {/* [F003][S010] Same-day exception handling belongs exclusively to Master. */}
                     {isMaster && session.session_date === hongKongToday() && session.attendance_status !== "已簽到" && (
-                      <button type="button" disabled={checkingIn !== null} onClick={() => void masterCheckin(session)} className="mt-3 rounded-lg border border-primary/40 bg-primary/15 px-4 py-2 text-sm font-semibold text-ink hover:bg-primary/25 disabled:opacity-50">
+                      <button type="button" disabled={checkingIn !== null || cancelling !== null} onClick={() => void masterCheckin(session)} className="mt-3 rounded-lg border border-primary/40 bg-primary/15 px-4 py-2 text-sm font-semibold text-ink hover:bg-primary/25 disabled:opacity-50">
                         {checkingIn === session.enrollment_id ? "簽到中…" : "代簽到（Master）"}
                       </button>
                     )}
+                    {/* [F003][S009] Authenticated staff can correct unchecked bookings after time has passed. */}
+                    {session.attendance_status !== "已簽到" && !session.personal_block_id && <button type="button" disabled={checkingIn !== null || cancelling !== null} onClick={() => void proxyCancel(session)} className="mt-3 ml-2 min-h-11 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-800 disabled:opacity-50">{cancelling === session.enrollment_id ? "取消中…" : "代取消"}</button>}
                   </li>
                 ))}
               </ul>

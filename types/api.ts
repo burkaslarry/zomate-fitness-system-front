@@ -193,6 +193,13 @@ export type CoachStudentRecordDto = {
   lesson_credits_available?: number;
   allowed_duration_hours?: number[];
   date_of_birth?: string | null;
+  /** [F008][S005] Saved onboarding basics, scoped to the authenticated coach. */
+  hkid?: string | null;
+  email?: string | null;
+  chinese_name?: string | null;
+  nickname?: string | null;
+  gender?: string | null;
+  health_notes?: string | null;
   emergency_contact_name?: string | null;
   emergency_contact_relationship?: string | null;
   emergency_contact_phone?: string | null;

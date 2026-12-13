@@ -1,5 +1,11 @@
 # Zomate Fitness Frontend
 
+`[F003][S009]` Quick start: Admin homepage booking cards or coach daily agenda → **代取消** → confirm the single lesson. Past unchecked sessions are cancellable; attended lessons stay locked.
+快速開始：Admin 首頁預約卡或教練每日課堂 →「代取消」→ 確認單堂；過時未簽到仍可取消，已簽到維持鎖定。
+
+`[F008][S005]` Coach → Students → student detail → fourth **基本資料** tab shows saved birthday, student ID, HKID prefix, contact/emergency contacts and other recorded basics; unavailable fields show 未記錄.
+教練 → 學生 → 學生詳情 → 第 4 個「基本資料」顯示生日、學生 ID、身份證頭 4 碼、聯絡／緊急聯絡人等已存資料；缺項顯示「未記錄」。
+
 `[F004][S002]` Master first-payment deduction accepts 0.5-credit increments and explicitly confirms attendance on actual booked dates; students need no additional QR for recorded first lessons.
 Master 首期扣堂支援每 0.5 堂，確認已實際上課及按排程記錄出勤；已記錄首堂毋須再掃 QR。
 

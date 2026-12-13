@@ -39,7 +39,7 @@ async function fixture(page: Page, width: number) {
     }
     if (path === "/api/coach/students/404") {
       state.reads.records++;
-      return route.fulfill({ json: { student_id: 404, full_name: "Balance QA", phone: "90000001", lesson_balance: state.balance, lesson_credits_available: state.balance, enrollments: [], sessions: [], attendance: [], checkins: [], category_enrollments: [] } });
+      return route.fulfill({ json: { student_id: 404, full_name: "Balance QA", phone: "90000001", date_of_birth: "1995-04-12", hkid: "A123", email: "qa@example.test", emergency_contact_name: "Contact QA", emergency_contact_relationship: "父親", emergency_contact_phone: "90000002", lesson_balance: state.balance, lesson_credits_available: state.balance, enrollments: [], sessions: [], attendance: [], checkins: [], category_enrollments: [] } });
     }
     return route.fulfill({ json: [] });
   });
@@ -72,6 +72,11 @@ for (const width of [390, 1280]) {
       await expect(page.getByLabel("學生資料", { exact: true })).toContainText("餘下 3/12 堂");
       await page.getByRole("button", { name: "Package", exact: true }).click();
       await expect(page.getByRole("region", { name: "Package 進度" })).toContainText("餘下 3/12 堂");
+      // [F008][S005] Fourth mobile tab renders saved form basics and explicit historical gaps.
+      await page.getByRole("button", { name: "基本資料", exact: true }).click();
+      const basics = page.getByRole("region", { name: "報名表基本資料" });
+      for (const value of ["1995-04-12", "A123", "qa@example.test", "Contact QA", "90000002", "未記錄"]) await expect(basics).toContainText(value);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await expect(page.getByRole("link", { name: /續約加堂數/ })).toHaveAttribute("href", /reg-course\?student=90000001/);
       await page.getByRole("link", { name: "‹ 返回", exact: true }).click();
       await expect(page.getByRole("heading", { name: "我的學生", exact: true })).toBeVisible();
