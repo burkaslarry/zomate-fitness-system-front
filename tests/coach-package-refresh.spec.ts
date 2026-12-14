@@ -146,7 +146,15 @@ test("renewed student keeps completed package history and scoped receipt actions
   await page.getByRole("button", { name: "Package", exact: true }).click();
   await expect(page.getByRole("region", { name: "Package 進度" })).toContainText("完成舊套票");
   await expect(page.getByRole("region", { name: "Package 進度" })).toContainText("餘下 0/10 堂");
+  // [F008][S005] Identical package IDs remain attached to their own history, balances and payments.
+  for (const [title, id] of [["完成舊套票", 67], ["新十堂套票", 111]] as const) {
+    await expect(page.getByRole("region", { name: "Package 進度" }).getByRole("article").filter({ hasText: title })).toContainText(`Package #${id}`);
+    await expect(page.getByRole("option", { name: new RegExp(`Package #${id} ·`) })).toHaveCount(1);
+  }
   await page.getByRole("button", { name: "收費", exact: true }).click();
+  for (const [title, id] of [["完成舊套票", 67], ["新十堂套票", 111]] as const) {
+    await expect(page.getByRole("region", { name: "收費記錄" }).getByRole("article").filter({ hasText: title })).toContainText(`Package #${id}`);
+  }
   const newPackage = page.getByRole("article").filter({ hasText: "新十堂套票" });
   await expect(newPackage.getByRole("button", { name: "開啟收據 PDF", exact: true })).toBeVisible();
   await expect(newPackage.getByRole("button", { name: /開啟付款憑證/ })).toBeVisible();
