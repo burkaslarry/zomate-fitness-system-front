@@ -39,6 +39,7 @@ export type CoachSessionRow = {
   end_date?: string | null;
   span_start_date?: string | null;
   personal_block_id?: number | null;
+  event_color?: string;
 };
 
 /** [F008][S005] Calendar cards show the scheduled lesson ordinal, independent of current balance. */

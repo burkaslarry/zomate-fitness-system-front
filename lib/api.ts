@@ -1075,6 +1075,7 @@ export const api = {
     return request(`/api/coach/personal-blocks${qs ? `?${qs}` : ""}`);
   },
   coachCreatePersonalBlock: (payload: {
+    color?: string;
     day: string;
     start_hour?: number;
     start_minute?: number;

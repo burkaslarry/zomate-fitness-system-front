@@ -1,5 +1,9 @@
 # Zomate Fitness Frontend
 
+`[F003][S003]` Month cards prioritize student names/private-event text instead of lesson ordinals; package counts remain in event details. 月曆卡顯示時間、學生姓名／私人事項內容，堂數保留於詳情。
+
+`[F003][S003]` Coach calendar: student lessons use blue, new-student trials red, and private events choose a saved colour under 其他事項 → 事項顏色. 教練日曆學生課堂統一藍色，試堂固定紅色，其他事項可選顏色並保存。
+
 `[F003][S009]` Admin proxy cancellation uses an in-page confirmation with visible API errors, including browsers that suppress native dialogs. Admin「代取消」改用頁面確認視窗，手機停用原生對話框仍可操作，錯誤直接於視窗顯示。
 
 `[F003][S009]` Quick start: Admin homepage booking cards or coach daily agenda → **代取消** → confirm the single lesson. Past unchecked sessions are cancellable; attended lessons stay locked.

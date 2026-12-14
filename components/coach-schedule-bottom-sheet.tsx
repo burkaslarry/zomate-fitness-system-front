@@ -60,6 +60,8 @@ type Props = {
   personalRangeMode?: boolean;
   /** [F003][S003] Custom calendar text for a private event. */
   personalTitle?: string;
+  personalColor?: string;
+  onPersonalColorChange?: (value: string) => void;
   onPersonalTitleChange?: (value: string) => void;
   allDay?: boolean;
   onAllDayChange?: (value: boolean) => void;
@@ -107,6 +109,8 @@ export default function CoachScheduleBottomSheet({
   maxLessonCredits,
   personalRangeMode = false,
   personalTitle = "",
+  personalColor = "slate",
+  onPersonalColorChange,
   onPersonalTitleChange,
   allDay = false,
   onAllDayChange,
@@ -179,6 +183,10 @@ export default function CoachScheduleBottomSheet({
           </div>
 
           {!personalRangeMode && onBookingRemarkChange && <label className="block text-sm font-medium">Booking 備註（選填）<textarea maxLength={2000} rows={3} value={bookingRemark} onChange={e => onBookingRemarkChange(e.target.value)} className="mt-1 w-full rounded-xl border border-ink/15 p-3" placeholder="只用於今次 Booking" /></label>}
+          {/* [F003][S003] Per-event palette is saved with the private calendar block. */}
+          {personalRangeMode && <label className="block text-sm font-medium">事項顏色<select aria-label="事項顏色" value={personalColor} onChange={event => onPersonalColorChange?.(event.target.value)} className="ml-2 rounded-lg border p-2">
+            {Object.entries({ slate: "灰色", blue: "藍色", green: "綠色", purple: "紫色", orange: "橙色", pink: "粉紅色", red: "紅色" }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select></label>}
           {personalRangeMode ? (
             <label className="block text-sm font-medium text-ink">
               事項內容

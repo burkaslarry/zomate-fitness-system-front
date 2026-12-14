@@ -255,6 +255,8 @@ export default function CoachDashboardPage() {
   const [personalBlockMode, setPersonalBlockMode] = useState(false);
   /** [F003][S003] Coach-entered text stored on the private calendar event. */
   const [personalTitle, setPersonalTitle] = useState("");
+  // [F003][S003] Private events choose their own colour independently of student lessons.
+  const [personalColor, setPersonalColor] = useState("slate");
   /** [F003][S005] Manual refresh fetches current package balances from the server. */
   const [refreshingBalances, setRefreshingBalances] = useState(false);
   /** [F003][S003] 「其他事項」全天 / 跨日結束日期與結束時間. */
@@ -783,6 +785,7 @@ export default function CoachDashboardPage() {
           end_hour: personalAllDay ? undefined : crossDay ? personalEndHour : undefined,
           end_minute: personalAllDay ? undefined : crossDay ? personalEndMinute : undefined,
           title: personalTitle.trim() || "其他事項",
+          color: personalColor,
           coach_id: coach.id
         });
         setPersonalBlockMode(false);
@@ -1319,6 +1322,8 @@ export default function CoachDashboardPage() {
           }
           personalRangeMode={personalBlockMode}
           personalTitle={personalTitle}
+          personalColor={personalColor}
+          onPersonalColorChange={setPersonalColor}
           onPersonalTitleChange={setPersonalTitle}
           allDay={personalAllDay}
           onAllDayChange={setPersonalAllDay}

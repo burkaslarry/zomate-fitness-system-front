@@ -49,21 +49,22 @@ function eventLanes(rows: CoachSessionRow[]) {
 /**
  * [F008][S005]/[S007]
  * Stable solid appointment colours.
- * Admin multi-coach (`byCoach`): 一教練一色. Single-coach portal: per student.
+   * Admin multi-coach (`byCoach`): 一教練一色. Single-coach portal: uniform blue.
  * 新學生試堂 always red; 其他事項 slate.
  */
 function eventClass(session: CoachSessionRow, byCoach: boolean): string {
   if (session.attendance_status === "試堂") return "bg-red-600 border-red-600 text-white";
-  if (session.attendance_status === "personal") return "bg-slate-700 border-slate-700 text-white";
+  if (session.attendance_status === "personal") return ({
+    slate: "bg-slate-700 border-slate-700 text-white",
+    blue: "bg-blue-700 border-blue-700 text-white",
+    green: "bg-emerald-700 border-emerald-700 text-white",
+    purple: "bg-violet-700 border-violet-700 text-white",
+    orange: "bg-amber-700 border-amber-700 text-white",
+    pink: "bg-pink-700 border-pink-700 text-white",
+    red: "bg-red-600 border-red-600 text-white",
+  }[session.event_color ?? "slate"] ?? "bg-slate-700 border-slate-700 text-white");
   if (byCoach) return coachEventSolidClass(session.coach_id, session.coach_name);
-  return [
-    "bg-blue-700 border-blue-700 text-white",
-    "bg-emerald-700 border-emerald-700 text-white",
-    "bg-violet-700 border-violet-700 text-white",
-    "bg-amber-700 border-amber-700 text-white",
-    "bg-rose-700 border-rose-700 text-white",
-    "bg-cyan-800 border-cyan-800 text-white"
-  ][Math.abs(session.student_id) % 6]!;
+  return "bg-blue-700 border-blue-700 text-white";
 }
 
 function detailDateLabel(s: CoachSessionRow): string {
@@ -181,14 +182,14 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
                         <span aria-hidden="true" className={`pointer-events-none relative mb-1 flex h-7 w-7 items-center justify-center rounded-full text-xs ${day === selectedDay ? 'bg-orange-800 font-bold text-white' : day === today ? 'bg-primary font-bold' : ''}`}>{parseDateKey(day).getDate()}</span>
                         <div className="pointer-events-none relative sm:hidden [&_button]:pointer-events-auto">
                           {dayRows.slice(0,3).map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} aria-label={`${s.start_time} ${s.student_name} ${s.course_title}`} onClick={() => open(s)} className={`mb-0.5 block w-full min-w-0 overflow-hidden rounded border px-0.5 py-0.5 text-left text-[9px] leading-tight ${eventClass(s, showCoach)}`}>
-                            <span className="block truncate font-semibold">{s.all_day ? s.student_name : `${s.start_time} ${s.student_name}`}</span>
-                            <PackageBalance session={s} />
+                            {/* [F003][S003] Mobile month prioritizes names/private text over lesson ordinals. */}
+                            <span className="block font-semibold">{s.all_day ? "全天" : s.start_time}</span>
+                            <span className="block break-words whitespace-normal">{s.attendance_status === "personal" ? s.course_title : s.student_name}</span>
                           </button>)}
                           {dayRows.length > 3 ? <button type="button" aria-label={`${formatDateLabel(day)}全部課堂`} onClick={() => onSelectDay(day)} className="block w-full py-1 text-center text-[9px] font-semibold text-primary">+{dayRows.length-3}</button> : null}
                         </div>
                         <div className="pointer-events-none relative hidden sm:block [&_button]:pointer-events-auto">{dayRows.map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} onClick={() => open(s)} className={`mb-1 block w-full min-w-0 rounded border p-1 text-left text-[11px] ${eventClass(s, showCoach)}`}>
                           <strong className="block">{s.all_day ? "全天" : `${s.start_time}–${s.end_time}`}</strong><span className="block break-words">{s.student_name}</span><span className="block break-words">{s.course_title}</span><span>{s.attendance_status}</span>
-                          <PackageBalance session={s} />
                         </button>)}</div>
                       </>}
                     </div>

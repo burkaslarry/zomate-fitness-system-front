@@ -8,6 +8,7 @@ import { formatDateKey, parseDateKey, shiftDay } from "./coach-schedule-dates";
 import type { CoachSessionRow } from "./coach-sessions";
 
 export type PersonalBlockDto = {
+  color?: string;
   id: number;
   title: string;
   notes?: string | null;
@@ -133,7 +134,8 @@ export function personalBlockToSessionRows(b: PersonalBlockDto): CoachSessionRow
       all_day: allDay,
       end_date: endInclusive !== start.dateKey ? endInclusive : null,
       span_start_date: start.dateKey,
-      personal_block_id: b.id
+      personal_block_id: b.id,
+      event_color: b.color ?? "slate"
     };
   });
 }
