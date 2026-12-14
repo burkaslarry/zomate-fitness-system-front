@@ -117,12 +117,32 @@ test("renewed student keeps completed package history and scoped receipt actions
     enrollments: packages.map(pkg => ({ ...pkg, receipt_available: pkg.enrollment_id === 111, amount_total: 7600, amount_paid: 7600, payment_status: "Paid", installment_status: "全數已付", payment_records: pkg.enrollment_id === 111 ? [{ reference: "full", amount: 7600, receipt_id: 29, status: "paid", payment_method: "visa" }] : [] })),
     receipts: [{ id: 29, source: "RENEWAL", amount: 7600, file_url: "/uploads/proof.jpg", created_at: "2026-12-03T05:30:00Z" }], attendance: [], checkins: [], category_enrollments: []
   } }));
+  // [F008][S005] Include a completed imported package and independently numbered renewal bookings.
+  await page.route("**/api/coach/sessions?**", route => route.fulfill({ json: [
+    { enrollment_id: 67, student_id: 404, student_name: "Balance QA", session_date: "2026-11-24", start_time: "12:30", end_time: "13:30", course_title: "完成舊套票", coach_time_confirmed: true, attendance_status: "已簽到", lesson_no: 10, total_lessons: 10 },
+    { enrollment_id: 111, student_id: 404, student_name: "Balance QA", session_date: "2026-12-01", start_time: "12:30", end_time: "13:30", course_title: "新十堂套票", coach_time_confirmed: true, attendance_status: "已簽到", lesson_no: 1, total_lessons: 10 },
+    { enrollment_id: 111, student_id: 404, student_name: "Balance QA", session_date: "2026-12-08", start_time: "12:30", end_time: "13:30", course_title: "新十堂套票", coach_time_confirmed: true, attendance_status: "未簽到", lesson_no: 2, total_lessons: 10 },
+    { enrollment_id: 111, student_id: 405, student_name: "Other student", session_date: "2026-12-08", start_time: "14:30", end_time: "15:30", course_title: "Other package", coach_time_confirmed: true, attendance_status: "未簽到", lesson_no: 1, total_lessons: 10 }
+  ] }));
   await page.goto("/coach-portal?tab=students");
   const student = page.getByRole("button").filter({ hasText: "Balance QA" });
   await expect(student).toContainText("新十堂套票");
   await expect(student).not.toContainText("完成舊套票");
   await expect(student).toContainText("1 個 active package");
   await student.click();
+  const history = page.getByRole("region", { name: "課程紀錄", exact: true });
+  for (const label of ["第 10/10 堂", "第 1/10 堂", "第 2/10 堂", "Package #67", "Package #111", "2026 年 11 月", "2026 年 12 月"]) await expect(history).toContainText(label);
+  await expect(history).not.toContainText("Other student");
+  await expect(history.getByRole("listitem")).toHaveCount(3);
+  // [F008][S005] Optional release evidence uses synthetic fixtures on the deployed frontend.
+  if (process.env.COACH_HISTORY_SCREENSHOT) {
+    await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+    await history.screenshot({ path: process.env.COACH_HISTORY_SCREENSHOT });
+  }
+  await page.getByLabel("選擇 Package", { exact: true }).selectOption("67");
+  await expect(history.getByRole("listitem")).toHaveCount(3);
+  await expect(history.getByRole("listitem").first()).toContainText("第 2/10 堂");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole("button", { name: "Package", exact: true }).click();
   await expect(page.getByRole("region", { name: "Package 進度" })).toContainText("完成舊套票");
   await expect(page.getByRole("region", { name: "Package 進度" })).toContainText("餘下 0/10 堂");
