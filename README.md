@@ -1,5 +1,7 @@
 # Zomate Fitness Frontend
 
+`[F003][S009]` Admin proxy cancellation uses an in-page confirmation with visible API errors, including browsers that suppress native dialogs. Admin「代取消」改用頁面確認視窗，手機停用原生對話框仍可操作，錯誤直接於視窗顯示。
+
 `[F003][S009]` Quick start: Admin homepage booking cards or coach daily agenda → **代取消** → confirm the single lesson. Past unchecked sessions are cancellable; attended lessons stay locked.
 快速開始：Admin 首頁預約卡或教練每日課堂 →「代取消」→ 確認單堂；過時未簽到仍可取消，已簽到維持鎖定。
 

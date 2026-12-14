@@ -10,6 +10,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import BackendShell from "../../components/backend-shell";
+import CoachCancelConfirmDialog from "../../components/coach-cancel-confirm-dialog";
 import { api, formatApiError } from "../../lib/api";
 import { getAuthSession } from "../../lib/auth";
 import type { CoachSessionRow } from "../../lib/coach-sessions";
@@ -109,6 +110,8 @@ function AdminBookedSchedule() {
   const [checkingIn, setCheckingIn] = useState<number | null>(null);
   // [F003][S009] Serialize proxy actions while a cancellation is in flight.
   const [cancelling, setCancelling] = useState<number | null>(null);
+  // [F003][S009] In-page confirmation works even when Safari suppresses native dialogs.
+  const [cancelSession, setCancelSession] = useState<CoachSessionRow | null>(null);
   const [checkinMessage, setCheckinMessage] = useState("");
   const [selectedDay, setSelectedDay] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -179,11 +182,12 @@ function AdminBookedSchedule() {
 
   /** [F003][S009] Cancel the original booked date, including unchecked past sessions. */
   async function proxyCancel(session: CoachSessionRow) {
-    if (checkingIn !== null || cancelling !== null || !window.confirm(`確認替 ${session.student_name} 取消這一堂？\n${session.session_date} ${session.start_time}–${session.end_time}\n${session.course_title}\n只取消此預約，不扣堂；其他課堂及付款保留。`)) return;
+    if (checkingIn !== null || cancelling !== null) return;
     setCancelling(session.enrollment_id);
     setCheckinMessage("");
     try {
       await api.coachCancelSession(session.enrollment_id, session.original_session_date || session.session_date, { coach_id: session.coach_id ?? undefined });
+      setCancelSession(null);
       setCheckinMessage(`已替 ${session.student_name} 取消這一堂。`);
       setRefreshKey(value => value + 1);
     } catch (error) { setCheckinMessage(formatApiError(error)); }
@@ -244,7 +248,7 @@ function AdminBookedSchedule() {
                       </button>
                     )}
                     {/* [F003][S009] Authenticated staff can correct unchecked bookings after time has passed. */}
-                    {session.attendance_status !== "已簽到" && !session.personal_block_id && <button type="button" disabled={checkingIn !== null || cancelling !== null} onClick={() => void proxyCancel(session)} className="mt-3 ml-2 min-h-11 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-800 disabled:opacity-50">{cancelling === session.enrollment_id ? "取消中…" : "代取消"}</button>}
+                    {session.attendance_status !== "已簽到" && !session.personal_block_id && <button type="button" disabled={checkingIn !== null || cancelling !== null} onClick={() => { setCheckinMessage(""); setCancelSession(session); }} className="mt-3 ml-2 min-h-11 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-800 disabled:opacity-50">{cancelling === session.enrollment_id ? "取消中…" : "代取消"}</button>}
                   </li>
                 ))}
               </ul>
@@ -252,6 +256,8 @@ function AdminBookedSchedule() {
           </>
         )}
       </div>
+      {/* [F003][S009] Keep API failures visible inside the confirmation rather than behind its overlay. */}
+      <CoachCancelConfirmDialog open={cancelSession !== null} scope="session" studentName={cancelSession?.student_name || ""} courseTitle={cancelSession?.course_title || ""} sessionLabel={cancelSession ? `${cancelSession.session_date} ${cancelSession.start_time}–${cancelSession.end_time}` : ""} busy={cancelling !== null} error={checkinMessage} onClose={() => setCancelSession(null)} onConfirm={() => { if (cancelSession) void proxyCancel(cancelSession); }} />
     </section>
   );
 }

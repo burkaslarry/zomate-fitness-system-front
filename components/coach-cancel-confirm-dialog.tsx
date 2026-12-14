@@ -18,6 +18,8 @@ type Props = {
   /** [F003][S009] Removing a private block covers its full date span, not a lesson. */
   personalBlock?: boolean;
   busy?: boolean;
+  /** [F003][S009] Surface failed cancellations where the user is confirming. */
+  error?: string;
   onClose: () => void;
   onConfirm: () => void;
 };
@@ -31,6 +33,7 @@ export default function CoachCancelConfirmDialog({
   pending = false,
   personalBlock = false,
   busy = false,
+  error,
   onClose,
   onConfirm
 }: Props) {
@@ -66,6 +69,7 @@ export default function CoachCancelConfirmDialog({
         {!personalBlock && !pending && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950">
           {wholeCourse ? "取消整個課程須最少於課堂開始前 24 小時處理。" : "未簽到課堂即使已開始或已完結，教練仍可代取消；已簽到課堂不可取消。"}
         </p>}
+        {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button
             type="button"

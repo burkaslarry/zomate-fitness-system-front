@@ -22,11 +22,14 @@ test("staff proxy-cancels past rescheduled booking by its original date", async 
   await page.getByLabel("預約日期（香港）").fill("2026-12-12");
   const button = page.getByRole("button", { name: "代取消", exact: true });
   await expect(button).toBeVisible();
-  page.once("dialog", dialog => dialog.dismiss());
+  // [F003][S009] Reproduce mobile browsers that suppress native confirm dialogs.
+  await page.evaluate(() => { window.confirm = () => false; });
   await button.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "返回", exact: true }).click();
   expect(cancelled).toBe(false);
-  page.once("dialog", dialog => dialog.accept());
   await button.click();
+  await page.getByRole("button", { name: "只取消今堂", exact: true }).click();
   await expect(page.getByText("已替 Cancel QA 取消這一堂。", { exact: true })).toBeVisible();
   await expect(button).toHaveCount(0);
 });
