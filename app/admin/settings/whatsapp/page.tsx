@@ -18,6 +18,9 @@ type ApiWaLog = {
   recipient: string;
   message: string;
   created_at: string;
+  retry_state?: string;
+  retry_count?: number;
+  retry_error?: string | null;
 };
 
 type WaTemplate = {
@@ -83,6 +86,28 @@ export default function AdminSettingsWhatsappPage() {
   const [status, setStatus] = useState("");
   const [waStatus, setWaStatus] = useState<WaStatus | null>(null);
   const [analytics, setAnalytics] = useState<WaAnalytics | null>(null);
+  const [resendingId, setResendingId] = useState<string | null>(null);
+  const [confirmRow, setConfirmRow] = useState<{ id: string; recipient: string; message: string } | null>(null);
+  const [resendError, setResendError] = useState("");
+
+  /** [F005][S004] Keep confirmation visible on failure and refresh durable retry results. */
+  async function resendMessage() {
+    if (!confirmRow || resendingId) return;
+    setResendingId(confirmRow.id);
+    setResendError("");
+    try {
+      const result = await api.resendWhatsappLog(Number(confirmRow.id)) as { ok: boolean; error?: string };
+      if (!result.ok) throw new Error(result.error || "未取得發送確認，請核對結果。");
+      setStatus(`訊息 #${confirmRow.id} 已補發，Meta 已接受；實際送達待確認。`);
+      setConfirmRow(null);
+    } catch (err) {
+      setResendError(err instanceof Error ? err.message : "重送失敗。");
+    } finally {
+      setResendingId(null);
+      loadApiLogs();
+      loadStatusAndAnalytics();
+    }
+  }
 
   const loadApiLogs = useCallback(() => {
     void api
@@ -154,12 +179,18 @@ export default function AdminSettingsWhatsappPage() {
       else if (msg.startsWith("[dry_run:")) status = "未真正送出（dry-run／無 template map）";
       else if (msg.startsWith("[send_failed:")) status = "送出失敗";
       else if (msg.startsWith("[api_accepted")) status = "Meta 已接受（≠手機必達）";
+      if (log.retry_state === "accepted") status = "補發：Meta 已接受（送達待確認）";
+      else if (log.retry_state === "sending") status = "補發處理中（請勿重複）";
+      else if (log.retry_state === "uncertain") status = "補發結果未明，請人工核對";
+      else if (log.retry_state === "failed") status = `補發失敗：${log.retry_error || "請重試"}`;
       return {
         id: String(log.id),
         when: log.created_at,
         recipient: log.recipient,
         message: displayWhatsappLogMessage(msg),
-        status
+        status,
+        canResend: msg.startsWith("[send_failed:") && ["ready", "failed"].includes(log.retry_state || "ready"),
+        retryCount: log.retry_count || 0,
       };
     }) ?? [];
 
@@ -314,12 +345,13 @@ export default function AdminSettingsWhatsappPage() {
                   <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink/55">接收者</th>
                   <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink/55">訊息</th>
                   <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink/55">狀態</th>
+                  <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink/55">操作</th>
                 </tr>
               </thead>
               <tbody>
                 {tableRows.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-10 text-center text-sm text-ink/55">
+                    <td colSpan={5} className="px-4 py-10 text-center text-sm text-ink/55">
                       尚無訊息紀錄。
                     </td>
                   </tr>
@@ -332,6 +364,12 @@ export default function AdminSettingsWhatsappPage() {
                       <td className="whitespace-nowrap px-4 py-3 align-top text-ink/80">{row.recipient}</td>
                       <td className="max-w-md whitespace-pre-wrap px-4 py-3 align-top text-ink/85">{row.message}</td>
                       <td className="whitespace-nowrap px-4 py-3 align-top text-ink/80">{row.status}</td>
+                      <td className="px-4 py-3 align-top">
+                        {row.canResend ? <button type="button" disabled={resendingId !== null}
+                          className="whitespace-nowrap rounded-lg border border-ink/15 px-3 py-1.5 text-xs disabled:opacity-50"
+                          onClick={() => { setResendError(""); setConfirmRow(row); }}>人手重送</button> : "—"}
+                        {row.retryCount > 0 ? <p className="mt-1 text-xs text-ink/55">已嘗試 {row.retryCount} 次</p> : null}
+                      </td>
                     </tr>
                   ))
                 )}
@@ -339,6 +377,19 @@ export default function AdminSettingsWhatsappPage() {
             </table>
           </div>
         </section>
+        {confirmRow ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <section role="dialog" aria-modal="true" aria-labelledby="wa-resend-title" className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-6 shadow-xl">
+            <h3 id="wa-resend-title" className="text-lg font-semibold">確認重送 WhatsApp</h3>
+            <p className="mt-2 text-sm">接收者：{confirmRow.recipient}。將補發以下歷史通知，日期、堂數及金額沿用原紀錄。</p>
+            <p className="mt-3 whitespace-pre-wrap rounded-lg bg-canvas p-3 text-xs">{confirmRow.message}</p>
+            {resendError ? <p role="alert" className="mt-3 text-sm text-red-700">{resendError}</p> : null}
+            <div className="mt-4 flex justify-end gap-3">
+              <button type="button" disabled={resendingId !== null} onClick={() => setConfirmRow(null)} className="rounded-lg border px-4 py-2 text-sm">關閉</button>
+              <button type="button" disabled={resendingId !== null || !tableRows.find(row => row.id === confirmRow.id)?.canResend}
+                onClick={() => void resendMessage()} className="rounded-lg bg-primary px-4 py-2 text-sm disabled:opacity-50">{resendingId ? "重送中…" : "確認重送"}</button>
+            </div>
+          </section>
+        </div> : null}
       </div>
     </BackendShell>
   );

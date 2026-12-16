@@ -714,6 +714,8 @@ export const api = {
         : "/api/admin/whatsapp-logs"
     ),
   whatsappTemplates: () => request("/api/admin/whatsapp-templates"),
+  /** [F005][S004] Retry an existing failed notification using its original template. */
+  resendWhatsappLog: (id: number) => request(`/api/admin/whatsapp-logs/${id}/resend`, { method: "POST" }),
   updateWhatsappTemplate: (key: string, body: string) =>
     request(`/api/admin/whatsapp-templates/${encodeURIComponent(key)}`, {
       method: "PUT",

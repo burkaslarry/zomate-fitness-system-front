@@ -1,5 +1,9 @@
 # Zomate Fitness Frontend
 
+`[F005][S004]` WhatsApp settings adds **人手重送** with an in-page historical-message
+preview, confirmation, attempt count and result. Meta acceptance remains distinct from delivery.
+WhatsApp 設定可預覽及確認補發失敗訊息，顯示次數及結果；已接受／結果未明的通知停用重送。
+
 `[F003][S003]` Month cards prioritize student names/private-event text instead of lesson ordinals; package counts remain in event details. 月曆卡顯示時間、學生姓名／私人事項內容，堂數保留於詳情。
 
 `[F003][S003]` Coach calendar: student lessons use blue, new-student trials red, and private events choose a saved colour under 其他事項 → 事項顏色. 教練日曆學生課堂統一藍色，試堂固定紅色，其他事項可選顏色並保存。
