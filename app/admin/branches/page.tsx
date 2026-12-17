@@ -27,6 +27,7 @@ export default function AdminBranchesPage() {
   const [formKey, setFormKey] = useState(0);
   const [editing, setEditing] = useState<BranchDto | null>(null);
   const [editForm, setEditForm] = useState<BranchForm | null>(null);
+  const [categoryEdit, setCategoryEdit] = useState<{ id: number; name: string } | null>(null);
   const isAdmin = getAuthSession()?.role === "ADMIN";
 
   const reloadBranches = useCallback(() => {
@@ -163,6 +164,23 @@ export default function AdminBranchesPage() {
       reloadCategories();
     } catch (e) {
       alertApiError(e);
+    }
+  }
+
+  /** [F002][S001] Rename a category in place without replacing linked course records. */
+  async function saveCategoryName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!categoryEdit || !categoryEdit.name.trim()) return;
+    setSaving(true);
+    try {
+      await api.patchCourseCategory(categoryEdit.id, { name: categoryEdit.name.trim() });
+      setCategoryEdit(null);
+      reloadCategories();
+      setStatus("課堂類別名稱已更新。");
+    } catch (e) {
+      alertApiError(e);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -383,7 +401,15 @@ export default function AdminBranchesPage() {
               <tbody>
                 {categories.map((row) => (
                   <tr key={row.id} className="border-b border-ink/[0.06] text-ink/85">
-                    <td className="px-4 py-3">{row.name}</td>
+                    <td className="px-4 py-3">
+                      {categoryEdit?.id === row.id ? (
+                        <form onSubmit={saveCategoryName} className="flex flex-wrap gap-2">
+                          <input aria-label="課堂類別名稱" required maxLength={120} value={categoryEdit.name} onChange={(e) => setCategoryEdit({ id: row.id, name: e.target.value })} className="min-w-40 rounded-lg border px-3 py-2" />
+                          <button type="submit" disabled={saving} className="rounded-lg border px-3 py-2">儲存</button>
+                          <button type="button" onClick={() => setCategoryEdit(null)} className="rounded-lg border px-3 py-2">取消</button>
+                        </form>
+                      ) : row.name}
+                    </td>
                     <td className="px-4 py-3">
                       {row.is_deleted ? (
                         <span className="rounded-full bg-ink/10 px-2 py-1 text-xs text-ink/55">隱藏</span>
@@ -392,6 +418,7 @@ export default function AdminBranchesPage() {
                       )}
                     </td>
                     <td className="px-4 py-3">
+                      {!row.is_deleted && <button type="button" onClick={() => setCategoryEdit({ id: row.id, name: row.name })} className="mr-2 rounded-lg border border-ink/15 px-3 py-1.5 text-xs font-semibold">改名</button>}
                       <button
                         type="button"
                         disabled={Boolean(row.is_deleted)}

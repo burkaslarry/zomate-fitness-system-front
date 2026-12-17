@@ -420,6 +420,8 @@ export const api = {
   me: () => request("/api/auth/me"),
   /** [F007][S004] Persist a server-validated workspace without logging out. */
   switchWorkspace: (workspace: "master" | "coach") => request("/api/auth/workspace", { method: "POST", body: JSON.stringify({ workspace }) }),
+  /** [F007][S004] Change only the authenticated Master's password. */
+  changeOwnPassword: (payload: { current_password: string; new_password: string }) => request("/api/auth/password", { method: "POST", body: JSON.stringify(payload) }),
   logout: () => request("/api/auth/logout", { method: "POST" }),
   health: () => request("/api/health"),
   /** Readiness — PostgreSQL（同 GET /health/db）。 */
@@ -905,7 +907,7 @@ export const api = {
     request(`/api/admin/course-categories/${categoryId}/hide`, { method: "POST" }),
   showCourseCategory: (categoryId: number) =>
     request(`/api/admin/course-categories/${categoryId}/show`, { method: "POST" }),
-  patchCourseCategory: (categoryId: number, payload: { is_active?: boolean }) =>
+  patchCourseCategory: (categoryId: number, payload: { is_active?: boolean; name?: string }) =>
     request(`/api/admin/course-categories/${categoryId}`, {
       method: "PATCH",
       body: JSON.stringify(payload)

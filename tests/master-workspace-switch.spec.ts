@@ -3,9 +3,10 @@ import { test, expect } from "@playwright/test";
 
 test.use({ channel: process.env.SIGNATURE_TEST_BROWSER_CHANNEL, serviceWorkers: "block", video: "off" });
 
+for (const width of [390, 1280]) {
 for (const username of ["funglo", "masterzoe"]) {
-  test(`${username} switches from Master and can return from coach shell`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  test(`${username} switches from Master and can return from coach shell at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
     let workspace = "master";
     let switches = 0;
     /** [F007][S004] Mock server owns effective roles for this test. */
@@ -23,11 +24,13 @@ for (const username of ["funglo", "masterzoe"]) {
       return route.fulfill({ json: [] });
     });
     await page.goto("/admin");
-    await page.getByRole("button", { name: "本人教練工作台", exact: true }).click();
+    await expect(page.getByRole("navigation", { name: "工作台切換" }).getByRole("button")).toHaveCount(1);
+    await page.getByRole("button", { name: "切換至本人教練", exact: true }).click();
     await expect(page).toHaveURL(/\/coach-portal$/);
-    await expect(page.getByRole("button", { name: "Master 工作台", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Master 工作台", exact: true }).click();
+    await expect(page.getByRole("button", { name: "切換至 Master 工作台", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "切換至 Master 工作台", exact: true }).click();
     await expect(page).toHaveURL(/\/admin$/);
     expect(switches).toBe(2);
   });
+}
 }

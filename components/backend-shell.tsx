@@ -138,6 +138,9 @@ export default function BackendShell({
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">("checking");
   const [dbStatus, setDbStatus] = useState<"idle" | "checking" | "ok" | "error" | "na">("idle");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [passwordStatus, setPasswordStatus] = useState("");
+  const [passwordSaving, setPasswordSaving] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -535,12 +538,39 @@ export default function BackendShell({
               <span className="text-sm text-ink/55">驗證登入…</span>
             </div>
           ) : null}
-        {/* [F007][S004] Shared shell keeps both buttons available on mobile and desktop. */}
+        {/* [F007][S004] One server-authorized workspace toggle on mobile and desktop. */}
         {(verifiedSession ?? storedSession)?.availableWorkspaces?.length === 2 && (
           <nav aria-label="工作台切換" className="mb-4 flex flex-wrap gap-2">
-            <button type="button" onClick={() => void switchWorkspace("master")} aria-pressed={(verifiedSession ?? storedSession)?.workspace === "master"} className="rounded-lg border px-4 py-2 font-semibold">Master 工作台</button>
-            <button type="button" onClick={() => void switchWorkspace("coach")} aria-pressed={(verifiedSession ?? storedSession)?.workspace === "coach"} className="rounded-lg border px-4 py-2 font-semibold">本人教練工作台</button>
+            <button type="button" onClick={() => void switchWorkspace(displaySession.workspace === "coach" ? "master" : "coach")} className="rounded-lg border px-4 py-2 font-semibold">{displaySession.workspace === "coach" ? "切換至 Master 工作台" : "切換至本人教練"}</button>
           </nav>
+        )}
+        {(displaySession.isMasterAdmin || displaySession.availableWorkspaces?.includes("master")) && (
+          <div className="mb-4">
+            <button type="button" onClick={() => { setPasswordOpen(!passwordOpen); setPasswordStatus(""); }} className="rounded-lg border px-3 py-2 text-sm">修改密碼</button>
+            {passwordOpen && <form className="mt-3 grid max-w-sm gap-3 rounded-xl border p-4" onSubmit={async (event) => {
+              /** [F007][S004] Keep secrets in this form only; reset after a successful change. */
+              event.preventDefault();
+              const form = event.currentTarget;
+              const data = new FormData(form);
+              const password = String(data.get("new_password") ?? "");
+              if (password !== data.get("confirm_password")) { setPasswordStatus("兩次新密碼不一致。"); return; }
+              setPasswordSaving(true);
+              setPasswordStatus("");
+              try {
+                await api.changeOwnPassword({ current_password: String(data.get("current_password") ?? ""), new_password: password });
+                form.reset();
+                setPasswordStatus("密碼已更新，其他裝置需重新登入。");
+              } catch (error) { setPasswordStatus(error instanceof Error ? error.message : "更新失敗，請重試。"); }
+              finally { setPasswordSaving(false); }
+            }}>
+              <label>原密碼<input type="password" name="current_password" autoComplete="current-password" required className="mt-1 w-full rounded-lg border p-2" /></label>
+              <label>新密碼<input type="password" name="new_password" autoComplete="new-password" minLength={12} maxLength={64} required className="mt-1 w-full rounded-lg border p-2" /></label>
+              <label>確認新密碼<input type="password" name="confirm_password" autoComplete="new-password" minLength={12} maxLength={64} required className="mt-1 w-full rounded-lg border p-2" /></label>
+              <p className="text-xs text-ink/60">新密碼最少 12 個字元。</p>
+              <button type="submit" disabled={passwordSaving} className="rounded-lg border px-3 py-2">{passwordSaving ? "儲存中…" : "儲存密碼"}</button>
+            </form>}
+            {passwordStatus && <p role="status" className="mt-2 text-sm">{passwordStatus}</p>}
+          </div>
         )}
         {children}
         </main>
