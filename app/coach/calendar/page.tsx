@@ -3,7 +3,7 @@
 /**
  * [F003][S002]
  * Feature: Attendance & Today-Only QR Check-in
- * Step: Coach calendar + live feed + bottom-tab PIN／流程參考
+ * Step: Coach calendar + bottom-tab PIN／流程參考
  * Logic: Month grid; WS check-ins; third coach tab links student check-in, admin PIN paths, trial PIN.
  */
 
@@ -22,7 +22,7 @@ import {
   sessionRedeemedDayKey,
   sessionRedeemedPairKey
 } from "../../../lib/coach-sessions";
-import { formatHktDateTime, todayHktDate } from "../../../lib/format-hkt";
+import { todayHktDate } from "../../../lib/format-hkt";
 import { personalBlockToSessionRows, type PersonalBlockDto } from "../../../lib/coach-personal-blocks";
 
 type CoachOpt = { id: number; full_name: string; phone: string; branch_id: number | null };
@@ -119,8 +119,8 @@ export default function CoachCalendarPage() {
   /** 須待 client mount 先讀 session；首屏勿用 ``false`` 誤打 ``api.coaches()``（COACH 會 403）。 */
   const [portalResolved, setPortalResolved] = useState(false);
   const [coachPortal, setCoachPortal] = useState(false);
-  /** COACH mobile：底欄（日程 | 簽到實時 | PIN／途徑） */
-  const [mobileCoachTab, setMobileCoachTab] = useState<"calendar" | "live" | "guide">("calendar");
+  /** [F003][S002] Coach navigation keeps only calendar and PIN reference. */
+  const [mobileCoachTab, setMobileCoachTab] = useState<"calendar" | "guide">("calendar");
   const touchStartX = useRef<number | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [redeemedPairs, setRedeemedPairs] = useState<Set<string>>(() => new Set());
@@ -140,9 +140,6 @@ export default function CoachCalendarPage() {
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [feed, setFeed] = useState<WsCheckinEvent[]>([]);
-  const [wsState, setWsState] = useState<"connecting" | "open" | "closed">("connecting");
-  const [filterMyStudents, setFilterMyStudents] = useState(true);
   const [portalCoachNote, setPortalCoachNote] = useState("");
   const [categoryIds, setCategoryIds] = useState<number[]>([]);
   const [exporting, setExporting] = useState(false);
@@ -250,27 +247,19 @@ export default function CoachCalendarPage() {
 
   const myStudentIdsRef = useRef(myStudentIds);
   myStudentIdsRef.current = myStudentIds;
-  const filterMyStudentsRef = useRef(filterMyStudents);
-  filterMyStudentsRef.current = filterMyStudents;
 
   useEffect(() => {
     const url = getCheckinsWebSocketUrl();
-    setWsState("connecting");
     const ws = new WebSocket(url);
-    ws.onopen = () => setWsState("open");
-    ws.onclose = () => setWsState("closed");
-    ws.onerror = () => setWsState("closed");
     ws.onmessage = (ev) => {
       try {
         const parsed = JSON.parse(ev.data) as WsCheckinEvent;
         if (parsed.event !== "checkin_acknowledged") return;
         const sid = parsed.student_id;
         const ids = myStudentIdsRef.current;
-        const filterOn = filterMyStudentsRef.current;
         const allow =
-          !filterOn || ids.size === 0 || (sid != null && ids.has(sid));
+          ids.size === 0 || (sid != null && ids.has(sid));
         if (!allow) return;
-        setFeed((prev) => [parsed, ...prev].slice(0, 40));
         const name = parsed.student_name?.trim() || "學員";
         const ttl = parsed.course_title?.trim();
         const line = ttl ? `${name} 已於「${ttl}」簽到扣堂` : `${name} 已簽到扣堂`;
@@ -323,62 +312,6 @@ export default function CoachCalendarPage() {
     [redeemedPairs]
   );
 
-  const liveAside = (
-    <aside className={`space-y-3 ${coachPortal ? "" : "lg:sticky lg:top-24 lg:self-start"}`}>
-      <div className="rounded-xl border border-ink/10 bg-surface p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-ink">簽到直播</h2>
-          <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase ${
-              wsState === "open"
-                ? "bg-emerald-500/20 text-emerald-800"
-                : wsState === "connecting"
-                  ? "bg-amber-500/15 text-amber-900"
-                  : "bg-rose-500/15 text-rose-800"
-            }`}
-          >
-            {wsState === "open" ? "Live" : wsState === "connecting" ? "連線中" : "已斷線"}
-          </span>
-        </div>
-        <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-ink/55">
-          <input
-            type="checkbox"
-            className="rounded border-ink/15 bg-canvas"
-            checked={filterMyStudents}
-            onChange={(e) => setFilterMyStudents(e.target.checked)}
-          />
-          只顯示「本月堂上」學員簽到
-        </label>
-      </div>
-      <div
-        className={`space-y-2 overflow-y-auto rounded-xl border border-ink/10 bg-canvas p-3 shadow-sm ring-1 ring-ink/[0.04] ${coachPortal ? "min-h-[52vh] max-h-[min(78vh,620px)]" : "max-h-[min(520px,70vh)] sm:max-h-[min(560px,72vh)]"}`}
-      >
-        {feed.length === 0 ? (
-          <p className="py-8 text-center text-xs text-ink/50">等候學生於學生簽到頁扣堂…</p>
-        ) : (
-          feed.map((ev, i) => (
-            <div
-              key={`${ev.checkin_id ?? i}-${ev.created_at ?? ""}`}
-              className="rounded-lg border border-ink/[0.08] bg-surface p-3 text-sm shadow-sm"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span className="font-medium text-ink">{ev.student_name ?? "—"}</span>
-                <span className="shrink-0 text-xs font-medium text-emerald-700">餘 {ev.lesson_balance ?? "—"} 堂</span>
-              </div>
-              <p className="mt-1 text-[11px] text-ink/50">
-                {/* [F003][S001] Hide machine channel codes (qr_pin) */}
-                {ev.created_at ? formatHktDateTime(ev.created_at) : ""} · 簽到成功
-              </p>
-              {ev.course_title ? (
-                <p className="mt-1 text-[11px] font-medium text-emerald-800/90">課堂：{ev.course_title}</p>
-              ) : null}
-            </div>
-          ))
-        )}
-      </div>
-    </aside>
-  );
-
   const coachTouchStart = (e: ReactTouchEvent) => {
     touchStartX.current = e.changedTouches[0]?.clientX ?? null;
   };
@@ -391,9 +324,9 @@ export default function CoachCalendarPage() {
     if (end == null) return;
     const dx = end - start;
     if (dx < -56) {
-      setMobileCoachTab((t) => (t === "calendar" ? "live" : t === "live" ? "guide" : "guide"));
+      setMobileCoachTab("guide");
     } else if (dx > 56) {
-      setMobileCoachTab((t) => (t === "guide" ? "live" : t === "live" ? "calendar" : "calendar"));
+      setMobileCoachTab("calendar");
     }
   };
 
@@ -445,7 +378,7 @@ export default function CoachCalendarPage() {
             {!coachPortal ? (
               <>
                 <p className="mt-1 max-w-xl text-sm text-ink/55">
-                  預設顯示全部教練日程（同一時間睇晒）；右側 WebSocket 即時顯示學生簽到（香港時間 HKT）。
+                  預設顯示全部教練日程，課堂時間以香港時間顯示。
                 </p>
                 <Link href="/coach" className="mt-2 inline-block text-sm text-primary hover:text-ink hover:underline">
                   返回教練上堂（單日）
@@ -456,7 +389,7 @@ export default function CoachCalendarPage() {
               </>
             ) : (
               <p className="text-xs text-ink/55">
-                底部選單三格：<strong className="text-ink/80">日程 · 簽到 · PIN／途徑</strong>
+                底部選單：<strong className="text-ink/80">日程 · PIN／途徑</strong>
                 ；可左右掃屏切換。簽到會 toast · 課堂格顯示已扣堂青色。
               </p>
             )}
@@ -518,7 +451,7 @@ export default function CoachCalendarPage() {
 
         {status && <p className="text-sm text-amber-900">{status}</p>}
 
-        <div className={coachPortal ? "" : "grid gap-6 lg:grid-cols-[1fr_minmax(280px,340px)]"}>
+        <div>
           <div
             className={`space-y-3 ${coachPortal && mobileCoachTab !== "calendar" ? "hidden" : ""}`}
           >
@@ -677,10 +610,6 @@ export default function CoachCalendarPage() {
             )}
           </div>
 
-          <div className={`${coachPortal && mobileCoachTab !== "live" ? "hidden" : ""}`}>
-            {liveAside}
-          </div>
-
           {coachPortal && mobileCoachTab === "guide" ? (
             <div className="space-y-3 pb-2">
               <PinFlowGuide />
@@ -692,9 +621,9 @@ export default function CoachCalendarPage() {
         {coachPortal ?
           <nav
             className="fixed bottom-0 left-0 right-0 z-[100] border-t border-ink/15 bg-surface/98 pb-[env(safe-area-inset-bottom,0)] shadow-[0_-6px_24px_rgba(45,36,34,0.08)] backdrop-blur-md md:mx-auto md:max-w-lg"
-            aria-label="教練日程主選單（日程 · 簽到 · PIN 參考）"
+            aria-label="教練日程主選單（日程 · PIN 參考）"
           >
-            <div className="mx-auto grid max-w-lg grid-cols-3 gap-1 p-2">
+            <div className="mx-auto grid max-w-lg grid-cols-2 gap-1 p-2">
               <button
                 type="button"
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold transition-colors sm:text-[12px] ${
@@ -712,24 +641,6 @@ export default function CoachCalendarPage() {
                   ▣
                 </span>
                 日程
-              </button>
-              <button
-                type="button"
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-semibold transition-colors sm:text-[12px] ${
-                  mobileCoachTab === "live"
-                    ? "!border-transparent !bg-zinc-800 !text-white shadow-md"
-                    : "!border-transparent !bg-transparent !text-zinc-700 hover:!bg-black/[0.04] hover:!text-zinc-900"
-                }`}
-                aria-current={mobileCoachTab === "live" ? "page" : undefined}
-                onClick={() => setMobileCoachTab("live")}
-              >
-                <span
-                  className={`text-[16px] leading-none ${mobileCoachTab === "live" ? "!text-white" : "!text-zinc-700"}`}
-                  aria-hidden
-                >
-                  ●
-                </span>
-                簽到
               </button>
               <button
                 type="button"

@@ -16,6 +16,17 @@ import type { MemberProfile } from "../../../types/api";
 
 const PAGE_SIZE = 100;
 
+/** [F001][S003] Short Chinese package labels shared by desktop and mobile rosters. */
+function packageStatusLabel(student: MemberProfile): string {
+  const status = student.current_course_package_status;
+  if (!status) return student.is_active ? "有套餐" : "無套餐";
+  if (status === "Active package" || status === "Active") return "有套餐";
+  if (status === "No active package") return "無套餐";
+  const scheduled = status.match(/^(Active package \+ )?(\d+) scheduled course\(s\)$/);
+  if (scheduled) return `${scheduled[1] ? "有套餐・" : ""}已排 ${scheduled[2]} 課程`;
+  return status;
+}
+
 const STUDENT_CSV_HEADERS = [
   "full_name",
   "phone",
@@ -92,7 +103,7 @@ function downloadImportTemplateSample(students: MemberProfile[]) {
     lines.push(
       [
         csvEscape(s.full_name),
-        csvEscape(s.phone),
+        csvEscape(s.phone ? `\t${s.phone}` : ""),
         csvEscape(s.hkid ?? ""),
         csvEscape(s.gender ?? ""),
         csvEscape(s.date_of_birth ?? ""),
@@ -102,7 +113,7 @@ function downloadImportTemplateSample(students: MemberProfile[]) {
         csvEscape(s.lesson_balance),
         csvEscape(s.emergency_contact_name ?? ""),
         csvEscape(s.emergency_contact_relationship ?? ""),
-        csvEscape(s.emergency_contact_phone ?? ""),
+        csvEscape(s.emergency_contact_phone ? `\t${s.emergency_contact_phone}` : ""),
         csvEscape(""),
         csvEscape(s.created_at)
       ].join(",")
@@ -129,15 +140,15 @@ function downloadFungTemplateSample(students: MemberProfile[]) {
         : s.emergency_contact_name ?? "";
     lines.push(
       [
-        csvEscape(s.phone),
+        csvEscape(s.phone ? `\t${s.phone}` : ""),
         csvEscape(""),
         csvEscape(s.full_name),
         csvEscape(genderZh),
-        csvEscape(s.phone),
+        csvEscape(s.phone ? `\t${s.phone}` : ""),
         csvEscape(s.date_of_birth ?? ""),
         csvEscape(s.hkid ?? ""),
         csvEscape(emerg),
-        csvEscape(s.emergency_contact_phone ?? "")
+        csvEscape(s.emergency_contact_phone ? `\t${s.emergency_contact_phone}` : "")
       ].join(",")
     );
   }
@@ -564,7 +575,7 @@ export default function AdminStudentsPage() {
                   <td className="px-3 py-2">{student.lesson_balance}</td>
                   <td className="px-3 py-2 min-w-44">
                     <span className="rounded-full bg-purple-500/15 px-2 py-1 text-xs font-medium text-purple-900">
-                      {student.current_course_package_status ?? (student.is_active ? "Active" : "No active package")}
+                      {packageStatusLabel(student)}
                     </span>
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap">
@@ -616,7 +627,7 @@ export default function AdminStudentsPage() {
                 </div>
                 <div>
                   <dt className="font-medium text-ink">套餐狀態</dt>
-                  <dd>{student.current_course_package_status ?? "No active package"}</dd>
+                  <dd>{packageStatusLabel(student)}</dd>
                 </div>
                 <div>
                   <dt className="font-medium text-ink">最後簽到</dt>
