@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BackendShell from "../../../components/backend-shell";
 import PaymentRecordsTable from "../../../components/payment-records-table";
-import { alertApiError, api, downloadBlobFile, downloadCsv, uploadCsv } from "../../../lib/api";
+import { alertApiError, api, downloadBlobFile, uploadCsv } from "../../../lib/api";
 import { openWhatsAppLink } from "../../../lib/whatsapp-utils";
 import type { PaymentRecordRow } from "../../../types/api";
 
@@ -101,27 +101,12 @@ export default function AdminPaymentsPage() {
     return qs ? `?${qs}` : "";
   }
 
-  async function onExportCsv() {
-    setIoStatus("匯出 CSV…");
+  /** [F004][S002] Only Excel or Excel plus uploaded payment proofs are offered. */
+  async function onExportExcel() {
+    setIoStatus("匯出 Excel…");
     try {
-      await downloadCsv(`/api/admin/payment-records/export.csv${exportQuery()}`, "payment-records.csv");
-      setIoStatus("已匯出付款紀錄 CSV（含詳情欄）。");
-      console.log("[F004][S002] Success: payment records CSV exported");
-    } catch (e) {
-      alertApiError(e);
-      setIoStatus("");
-    }
-  }
-
-  async function onExportFungCsv() {
-    setIoStatus("匯出 Fung CSV…");
-    try {
-      await downloadCsv(
-        `/api/admin/payment-records/export.fung.csv${exportQuery()}`,
-        "payment-records-fung.csv"
-      );
-      setIoStatus("已匯出 Fung 收錢格式 CSV（可直接再匯入）。");
-      console.log("[F004][S002] Success: Fung payment CSV exported");
+      await downloadBlobFile(`/api/admin/payment-records/export.xlsx${exportQuery()}`, "payment-records.xlsx");
+      setIoStatus("已匯出付款紀錄 Excel。");
     } catch (e) {
       alertApiError(e);
       setIoStatus("");
@@ -129,13 +114,13 @@ export default function AdminPaymentsPage() {
   }
 
   async function onExportZip() {
-    setIoStatus("匯出 ZIP（CSV + 收據資料夾）…");
+    setIoStatus("匯出 Excel＋付款證明（ZIP）…");
     try {
       await downloadBlobFile(
         `/api/admin/payment-records/export.zip${exportQuery()}`,
         "payment-records-export.zip"
       );
-      setIoStatus("已匯出 ZIP：payment-records.csv + receipts/ 照片／PDF。");
+      setIoStatus("已匯出 ZIP：Excel＋相關已上傳付款證明文件。");
       console.log("[F004][S002] Success: payment records ZIP exported");
     } catch (e) {
       alertApiError(e);
@@ -205,7 +190,7 @@ export default function AdminPaymentsPage() {
         <div>
           <h2 className="text-xl font-semibold text-ink sm:text-2xl">付款紀錄</h2>
           <p className="mt-1 text-sm text-ink/65">
-            全館學員交易、續會、收據與分期紀錄。預設顯示學員／項目／金額／方式／日期；可按「顯示欄位」打開狀態、教練、收據。按「詳情」核對收據後可「Admin 確認付款」（WhatsApp 付款狀態轉為「付款已確認」）。支援 CSV／Excel／ZIP 匯出匯入。
+            全館學員交易、續會、收據與分期紀錄。預設顯示學員／項目／金額／方式／日期；可按「顯示欄位」打開狀態、教練、收據。按「詳情」核對收據後可「Admin 確認付款」（WhatsApp 付款狀態轉為「付款已確認」）。匯出可選 Excel 或 Excel＋付款證明（ZIP）。
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -242,24 +227,17 @@ export default function AdminPaymentsPage() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => void onExportCsv()}
+            onClick={() => void onExportExcel()}
             className="rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm font-medium text-ink hover:border-primary/40"
           >
-            匯出 CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => void onExportFungCsv()}
-            className="rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm font-medium text-ink hover:border-primary/40"
-          >
-            匯出 Fung CSV（收錢格式）
+            Excel
           </button>
           <button
             type="button"
             onClick={() => void onExportZip()}
             className="rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm font-medium text-ink hover:border-primary/40"
           >
-            匯出 ZIP（CSV + 收據）
+            Excel＋付款證明（ZIP）
           </button>
           <label className="cursor-pointer rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm font-medium text-ink hover:border-primary/40">
             匯入 CSV／Excel／ZIP
