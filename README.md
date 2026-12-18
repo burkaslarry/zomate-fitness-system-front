@@ -1,5 +1,9 @@
 # Zomate Fitness Frontend
 
+`[F004][S002]` Payment attachment links and white detail buttons use black labels;
+the action column reserves width and prevents vertical text wrapping.
+付款表格白底操作用黑字，詳情按鈕保持橫排及可點按大小。
+
 `[F004][S002]` Payment records show an **附件** column by default. Existing proofs
 have open/download links; missing proofs have a direct file-upload control. Uploads
 reuse the scoped evidence endpoint, refresh the list and do not send WhatsApp or

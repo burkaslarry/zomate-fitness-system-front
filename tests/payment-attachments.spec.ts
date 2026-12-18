@@ -24,6 +24,12 @@ test("payment attachment column supports direct upload and refresh", async ({ pa
   await page.goto("/admin/payments");
   const table = page.getByRole("table");
   await expect(table.getByRole("columnheader", { name: "附件", exact: true })).toBeVisible();
+  // [F004][S002] White action buttons remain black and horizontal at tablet widths.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const details = table.getByRole("button", { name: /詳情/ }).first();
+  await expect(details).toHaveCSS("color", "rgb(0, 0, 0)");
+  await expect(details).toHaveCSS("white-space", "nowrap");
+  await expect(table.getByRole("link", { name: "開啟", exact: true }).first()).toHaveCSS("color", "rgb(0, 0, 0)");
   await expect(table.getByRole("row").filter({ hasText: "Student 1" }).getByRole("link", { name: "開啟", exact: true })).toBeVisible();
   const missing = table.getByRole("row").filter({ hasText: "Student 2" });
   await expect(missing).toContainText("上傳附件");

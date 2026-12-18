@@ -560,7 +560,7 @@ export default function PaymentRecordsTable({
             type="button"
             onClick={() => void handleDownload(row)}
             disabled={downloadingId === row.receipt_id}
-            className="font-medium text-primary underline disabled:opacity-50"
+            className="whitespace-nowrap font-medium text-black underline disabled:opacity-50"
           >
             {downloadingId === row.receipt_id ? "下載中…" : "下載文件"}
           </button>
@@ -570,7 +570,7 @@ export default function PaymentRecordsTable({
             href={apiAssetUrl(row.receipt_url) ?? row.receipt_url}
             target="_blank"
             rel="noreferrer"
-            className="font-medium text-primary underline"
+            className="whitespace-nowrap font-medium text-black underline"
           >
             開啟
           </a>
@@ -707,7 +707,7 @@ export default function PaymentRecordsTable({
                   <DetailRow label="學員">
                     <Link
                       href={`/admin/students/${detailRow.student_id}`}
-                      className="font-medium text-primary underline"
+                      className="font-medium text-black underline"
                     >
                       {detailRow.student_name}
                     </Link>
@@ -933,7 +933,7 @@ export default function PaymentRecordsTable({
               <button
                 type="button"
                 onClick={() => setDetailRow(row)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary underline"
+                className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-xs font-medium text-black underline"
               >
                 <Eye className="h-3.5 w-3.5" aria-hidden />
                 {canUploadPaymentProof(row) ||
@@ -969,7 +969,7 @@ export default function PaymentRecordsTable({
               {showCoach ? <th className="px-3 py-2">教練</th> : null}
               {showReceipt ? <th className="px-3 py-2">附件</th> : null}
               <th className="px-3 py-2">日期 (HKT)</th>
-              <th className="px-3 py-2">操作</th>
+              <th className="min-w-44 px-3 py-2">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -1004,11 +1004,11 @@ export default function PaymentRecordsTable({
                 ) : null}
                 <td className="px-3 py-2 whitespace-nowrap text-xs">{fmtDate(row.created_at)}</td>
                 <td className="px-3 py-2">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex min-w-36 flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setDetailRow(row)}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-primary underline"
+                      className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-xs font-medium text-black underline"
                     >
                       <Eye className="h-3.5 w-3.5" aria-hidden />
                       {canUploadPaymentProof(row) ||
