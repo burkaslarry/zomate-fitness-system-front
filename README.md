@@ -1,5 +1,8 @@
 # Zomate Fitness Frontend
 
+`[F008][S005]` Quick start: the coach dashboard adds only the current month's check-in count, using the same coach-scoped ledger summary as Review. Unavailable totals show a dash; full records and package progress remain in Review.
+快速開始：教練儀表版只新增「本月簽到」數字，沿用「回顧」本人出勤摘要；未能載入顯示破折號，完整記錄及 Package 進度保留於「回顧」。
+
 `[F005][S003]` Coach student details offer a manual “通知學生” WhatsApp link for the selected package's next booked lesson in Hong Kong time: `Hello, 提提你 DD/MM/YYYY HH:mm Zomate Fitness 見😁`. The coach reviews and sends; no message template or automatic dispatch is used.
 教練學生詳情「通知學生」以所選 package 下一堂實際預約日期／時間開啟 WhatsApp 預填訊息，由教練核對再發送，不使用 message template；沒有未來預約則提示先排程。
 

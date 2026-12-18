@@ -8,6 +8,7 @@ import { todayDateKey, weekRange } from "../lib/coach-schedule-dates";
 import type { CoachStudentBriefDto } from "../types/api";
 import { api } from "../lib/api";
 import { monthRange } from "../lib/coach-schedule-dates";
+import type { CoachAttendanceLedgerPayload } from "../lib/coach-attendance-ledger";
 
 /** [F008][S005] Summarize real confirmed lessons; current time never implies attendance. */
 export default function CoachOverview({ coachId, coachName, students, pendingCount }: {
@@ -17,7 +18,18 @@ export default function CoachOverview({ coachId, coachName, students, pendingCou
   const [sessions, setSessions] = useState<CoachSessionRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  /** [F008][S005] Match Review's monthly check-in total; unavailable totals stay unknown. */
+  const [monthCheckins, setMonthCheckins] = useState<number | null>(null);
   const today = todayDateKey();
+  const currentMonth = today.slice(0, 7);
+  useEffect(() => {
+    let active = true;
+    setMonthCheckins(null);
+    void api.coachAttendanceLedger(coachId, { month: currentMonth })
+      .then((data) => { if (active) setMonthCheckins((data as CoachAttendanceLedgerPayload).summary?.month_checkins ?? null); })
+      .catch(() => { if (active) setMonthCheckins(null); });
+    return () => { active = false; };
+  }, [coachId, currentMonth]);
   // [F008][S005] Dashboard always loads the current week, independently of calendar navigation.
   useEffect(() => {
     let active = true;
@@ -64,6 +76,11 @@ export default function CoachOverview({ coachId, coachName, students, pendingCou
     </section>
     </>}
     <section><h2 className="mb-3 text-lg font-semibold">待跟進</h2><div className="divide-y divide-ink/10 rounded-2xl border border-ink/10 bg-surface"><Link href="/coach-portal?tab=students" className="flex min-h-14 items-center justify-between gap-3 p-4"><span>Package 剩 3 堂或以下</span><strong>{low.length} 位 →</strong></Link><Link href="/coach-portal?tab=schedule" className="flex min-h-14 items-center justify-between gap-3 p-4"><span>待排程</span><strong>{pendingCount} 個 →</strong></Link></div><p className="mt-2 text-xs text-ink/50">低堂數按個別 package 計算；不代表到期或尚未續約。</p></section>
+    {/* [F008][S005] Only the current month's check-in count is added to the dashboard. */}
+    <Link href="/coach-portal/report" className="block rounded-2xl border border-ink/10 bg-surface p-5">
+      <h2 className="text-sm text-ink/65">本月簽到</h2>
+      <p className="mt-2"><strong className="text-2xl tabular-nums">{monthCheckins ?? "—"}</strong><span className="ml-1 text-sm text-ink/55">堂</span></p>
+    </Link>
     <Link href="/coach-portal/report" className="block rounded-2xl border border-ink/10 p-4 font-medium">查看上堂及出勤回顧 →</Link>
   </div>;
 }
