@@ -29,6 +29,8 @@ type Props = {
   onMonthDayOpen?: (day: string) => void;
   /** [F008][S007] Staff unified calendar exposes the requested month/day/agenda views. */
   viewOptions?: ReadonlyArray<readonly [CalendarMode, string]>;
+  /** [F008][S007] Compact staff month previews open a complete selected-day agenda. */
+  compactMonth?: boolean;
 };
 
 /** [F008][S005] Convert a wall-clock label into minutes for stable time-grid positioning. */
@@ -92,13 +94,16 @@ const PX_PER_MIN = HOUR_PX / 60;
 const TIME_GUTTER_PX = 44;
 
 /** [F008][S005] One shared appointment source powers every calendar view and detail popup. */
-export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessions, onSelectDay, onModeChange, onNavigate, showCoach = false, mobileWeekAgenda = false, onMonthDayOpen, viewOptions }: Props) {
+export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessions, onSelectDay, onModeChange, onNavigate, showCoach = false, mobileWeekAgenda = false, onMonthDayOpen, viewOptions, compactMonth = false }: Props) {
   const [detail, setDetail] = useState<CoachSessionRow | null>(null);
   const timeGridRef = useRef<HTMLDivElement>(null);
   const [monthOpen, setMonthOpen] = useState(false);
   const today = formatDateKey(new Date());
   const days = mode === "day" ? [selectedDay] : mode === "three-day" ? [selectedDay, shiftDay(selectedDay, 1), shiftDay(selectedDay, 2)] : weekDaysContaining(selectedDay);
   const rows = rangeSessions.filter(s => s.coach_time_confirmed).sort((a,b) => a.session_date.localeCompare(b.session_date) || a.start_time.localeCompare(b.start_time));
+  /** [F008][S007] A date click opens all filtered events for that date without truncation. */
+  function openDayAgenda(day: string) { onSelectDay(day); onModeChange("agenda"); }
+  const agendaRows = rows.filter(s => compactMonth ? s.session_date === selectedDay : s.session_date.startsWith(selectedDay.slice(0, 7)));
   const timed = rows.filter(s => days.includes(s.session_date) && !s.all_day);
   const allDayByDay = (day: string) => rows.filter(s => s.session_date === day && s.all_day);
   const firstHour = Math.min(8, ...timed.map(s => Math.floor(minutes(s.start_time) / 60)));
@@ -118,10 +123,10 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
     const anchor = showsToday ? now.getHours() * 60 + now.getMinutes() : firstAppointment;
     timeGridRef.current.scrollTop = Math.max(0, (anchor - firstHour * 60 - 60) * PX_PER_MIN);
   }, [mode, selectedDay, firstAppointment, firstHour, today]);
-  const title = mode === "day" ? formatDateLabel(selectedDay) : mode === "three-day" ? `${parseDateKey(selectedDay).toLocaleDateString('zh-HK',{month:'numeric',day:'numeric'})} – ${parseDateKey(shiftDay(selectedDay, 2)).toLocaleDateString('zh-HK',{month:'numeric',day:'numeric'})}` : mode === "week" ? weekTitle(selectedDay) : monthTitle(selectedDay);
+  const title = mode === "day" || (compactMonth && mode === "agenda") ? formatDateLabel(selectedDay) : mode === "three-day" ? `${parseDateKey(selectedDay).toLocaleDateString('zh-HK',{month:'numeric',day:'numeric'})} – ${parseDateKey(shiftDay(selectedDay, 2)).toLocaleDateString('zh-HK',{month:'numeric',day:'numeric'})}` : mode === "week" ? weekTitle(selectedDay) : monthTitle(selectedDay);
   /** [F008][S005] Navigation advances exactly one visible period. */
   function navigate(delta: number) {
-    onNavigate(mode === "day" ? shiftDay(selectedDay, delta) : mode === "three-day" ? shiftDay(selectedDay, delta * 3) : mode === "week" ? shiftWeek(selectedDay, delta) : shiftMonth(`${selectedDay.slice(0, 7)}-01`, delta));
+    onNavigate(mode === "day" || (compactMonth && mode === "agenda") ? shiftDay(selectedDay, delta) : mode === "three-day" ? shiftDay(selectedDay, delta * 3) : mode === "week" ? shiftWeek(selectedDay, delta) : shiftMonth(`${selectedDay.slice(0, 7)}-01`, delta));
   }
   /** [F008][S005] Expose full details without losing the selected calendar period. */
   function open(session: CoachSessionRow) { onSelectDay(session.session_date); setDetail(session); }
@@ -149,13 +154,14 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
       </button> : <span key={`blank-${j}`} />)}</div>)}
     </div>}
     {!mobileWeekAgenda && <p className="text-xs text-ink/60">只顯示教練已確認嘅逐堂排程；點課堂查看完整資料。已簽到課堂已鎖定。</p>}
+    {compactMonth && mode !== "month" && <p role="status" className="text-sm font-semibold text-black">{formatDateLabel(selectedDay)} · 共 {rows.filter(s => s.session_date === selectedDay).length} 項事項</p>}
     {/* [F008][S005] Coach lessons use date selection and daily cards at every viewport width. */}
     {mobileWeekAgenda && mode === "week" && <div className="grid grid-cols-7 gap-1 rounded-2xl bg-canvas p-2" aria-label="本週日期">{days.map(day => <button key={day} type="button" aria-pressed={day === selectedDay} onClick={() => onSelectDay(day)} className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border-0 px-0 text-sm ${day === selectedDay ? "bg-primary font-bold text-black" : "bg-transparent text-ink/65"}`}><span>{parseDateKey(day).toLocaleDateString("zh-HK", { weekday: "narrow" })}</span><strong className="text-lg">{parseDateKey(day).getDate()}</strong><span className="text-[10px]">{rows.filter(s => s.session_date === day && !s.personal_block_id).length} 堂</span></button>)}</div>}
     <div className={mobileWeekAgenda && mode !== "month" ? "hidden" : ""}>
     {mode === "agenda" ? <section aria-label="行程清單" className="space-y-5 py-2">
       {/* [F008][S005] Chronological month agenda retains full names and every appointment. */}
-      {rows.filter(s => s.session_date.startsWith(selectedDay.slice(0,7))).length === 0 && <p className="py-8 text-center text-sm text-ink/55">本月暫無已排課堂</p>}
-      {Array.from(new Set(rows.filter(s => s.session_date.startsWith(selectedDay.slice(0,7))).map(s => s.session_date))).map(day => <section key={day} aria-label={formatDateLabel(day)} className="flex items-start gap-3">
+      {agendaRows.length === 0 && <p className="py-8 text-center text-sm text-ink/55">{compactMonth ? "當日暫無事項" : "本月暫無已排課堂"}</p>}
+      {Array.from(new Set(agendaRows.map(s => s.session_date))).map(day => <section key={day} aria-label={formatDateLabel(day)} className="flex items-start gap-3">
         <button type="button" onClick={() => { onSelectDay(day); onModeChange('day'); }} className="sticky top-0 flex w-12 shrink-0 flex-col items-center gap-1 border-0 bg-transparent p-0 text-xs shadow-none"><span>{parseDateKey(day).toLocaleDateString('zh-HK',{weekday:'short'})}</span><strong className={`flex h-10 w-10 items-center justify-center rounded-full text-xl ${day === today ? 'bg-primary text-black' : ''}`}>{parseDateKey(day).getDate()}</strong></button>
         <div className="min-w-0 flex-1 space-y-2">{rows.filter(s => s.session_date === day).map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} onClick={() => open(s)} className={`block min-h-20 w-full rounded-xl border p-3 text-left ${eventClass(s, showCoach)}`}><strong className="block break-words text-base">{s.student_name}</strong>{showCoach && s.coach_name ? <span className="block break-words text-xs opacity-90">{s.coach_name}</span> : null}<span className="block text-sm tabular-nums">{s.all_day ? "全天" : `${s.start_time}–${s.end_time}`}{isMultiDaySession(s) ? " · 跨日" : ""}</span><span className="block break-words text-xs">{s.course_title} · {s.branch_name}</span><span className="text-xs">{s.attendance_status}</span></button>)}</div>
       </section>)}
@@ -170,7 +176,7 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
             <div key={i} className="relative border-b border-ink/10">
               <div className="grid grid-cols-7">
                 {week.map((day,j) => {
-                  const dayRows = day ? singleDayRowsForDate(rows, day) : [];
+                  const dayRows = day ? (compactMonth ? rows.filter(s => s.session_date === day) : singleDayRowsForDate(rows, day)) : [];
                   return (
                     <div key={day ?? `blank-${j}`} onClickCapture={(event) => {
                       // [F008][S005] Every tap inside a coach phone date cell opens that day's events.
@@ -180,25 +186,26 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
                     }} className={`relative min-h-[105px] min-w-0 overflow-hidden border-r border-ink/10 p-0.5 sm:min-h-28 sm:p-1 ${day === selectedDay ? 'bg-orange-200 ring-2 ring-inset ring-orange-700' : ''}`}>
                       {day && <>
                         {/* [F008][S005] Full-cell date target sits behind independent event buttons. */}
-                        <button type="button" aria-label={formatDateLabel(day)} aria-pressed={day === selectedDay} onClick={() => onSelectDay(day)} className="absolute inset-0 h-full w-full rounded-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-800" />
+                        <button type="button" aria-label={formatDateLabel(day)} aria-pressed={day === selectedDay} onClick={() => compactMonth ? openDayAgenda(day) : onSelectDay(day)} className="absolute inset-0 h-full w-full rounded-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-800" />
                         <span aria-hidden="true" className={`pointer-events-none relative mb-1 flex h-7 w-7 items-center justify-center rounded-full text-xs ${day === selectedDay ? 'bg-orange-800 font-bold text-white' : day === today ? 'bg-primary font-bold' : ''}`}>{parseDateKey(day).getDate()}</span>
+                        {compactMonth && <span className="pointer-events-none relative mb-1 block text-[10px] font-semibold text-black">{dayRows.length} 項</span>}
                         <div className="pointer-events-none relative sm:hidden [&_button]:pointer-events-auto">
                           {dayRows.slice(0,3).map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} aria-label={`${s.start_time} ${s.student_name} ${s.course_title}`} onClick={() => open(s)} className={`mb-0.5 block w-full min-w-0 overflow-hidden rounded border px-0.5 py-0.5 text-left text-[9px] leading-tight ${eventClass(s, showCoach)}`}>
                             {/* [F003][S003] Mobile month prioritizes names/private text over lesson ordinals. */}
                             <span className="block font-semibold">{s.all_day ? "全天" : s.start_time}</span>
                             <span className="block break-words whitespace-normal">{s.attendance_status === "personal" ? s.course_title : s.student_name}</span>
                           </button>)}
-                          {dayRows.length > 3 ? <button type="button" aria-label={`${formatDateLabel(day)}全部課堂`} onClick={() => onSelectDay(day)} className="block w-full py-1 text-center text-[9px] font-semibold text-primary">+{dayRows.length-3}</button> : null}
+                          {dayRows.length > 3 ? <button type="button" aria-label={`${formatDateLabel(day)}全部課堂`} onClick={() => compactMonth ? openDayAgenda(day) : onSelectDay(day)} className="block w-full py-1 text-center text-[9px] font-semibold text-black">+{dayRows.length-3} · 查看全部</button> : null}
                         </div>
-                        <div className="pointer-events-none relative hidden sm:block [&_button]:pointer-events-auto">{dayRows.map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} onClick={() => open(s)} className={`mb-1 block w-full min-w-0 rounded border p-1 text-left text-[11px] ${eventClass(s, showCoach)}`}>
+                        <div className="pointer-events-none relative hidden sm:block [&_button]:pointer-events-auto">{(compactMonth ? dayRows.slice(0, 3) : dayRows).map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} onClick={() => open(s)} className={`mb-1 block w-full min-w-0 rounded border p-1 text-left text-[11px] ${eventClass(s, showCoach)}`}>
                           <strong className="block">{s.all_day ? "全天" : `${s.start_time}–${s.end_time}`}</strong><span className="block break-words">{s.student_name}</span><span className="block break-words">{s.course_title}</span><span>{s.attendance_status}</span>
-                        </button>)}</div>
+                        </button>)}{compactMonth && dayRows.length > 3 && <button type="button" onClick={() => openDayAgenda(day)} className="min-h-11 w-full whitespace-nowrap border-0 bg-transparent px-1 text-xs font-semibold text-black">+{dayRows.length - 3} · 查看全部</button>}</div>
                       </>}
                     </div>
                   );
                 })}
               </div>
-              {spanBars.length > 0 ? (
+              {!compactMonth && spanBars.length > 0 ? (
                 <div className="pointer-events-none absolute inset-x-0 top-8 space-y-0.5 px-0.5" aria-label="跨日事項">
                   {spanBars.map((bar) => (
                     <div key={bar.key} className="grid grid-cols-7">
@@ -220,12 +227,12 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
         })}
       </div>
       </div>
-      <section aria-label="月曆當日課堂" className="space-y-2 rounded-xl border border-ink/15 bg-surface p-3 sm:hidden">
+      {!compactMonth && <section aria-label="月曆當日課堂" className="space-y-2 rounded-xl border border-ink/15 bg-surface p-3 sm:hidden">
         <h3 className="text-sm font-semibold">{formatDateLabel(selectedDay)}</h3>
         {rows.filter(s => s.session_date === selectedDay).length === 0 ? <p className="py-3 text-sm text-ink/55">此日暫無已排課堂</p> : rows.filter(s => s.session_date === selectedDay).map(s => <button type="button" key={`${s.enrollment_id}-${s.session_date}`} onClick={() => open(s)} className={`flex min-h-16 w-full items-start gap-3 rounded-lg border p-3 text-left ${eventClass(s, showCoach)}`}>
           <span className="shrink-0 text-xs font-semibold tabular-nums">{s.all_day ? "全天" : <>{s.start_time}<br />{s.end_time}</>}</span><span className="min-w-0"><strong className="block break-words text-sm">{s.student_name}</strong>{showCoach && s.coach_name ? <span className="block break-words text-xs opacity-90">{s.coach_name}</span> : null}<span className="block break-words text-xs">{s.course_title}</span><span className="text-xs">{isMultiDaySession(s) ? "跨日 · " : ""}{s.attendance_status}</span><PackageBalance session={s} /></span>
         </button>)}
-      </section>
+      </section>}
     </div> : <div ref={timeGridRef} className="max-h-[min(720px,78svh)] overflow-auto overscroll-contain rounded-xl border border-ink/15" aria-label={mode === 'day' ? '每日時間表' : mode === 'three-day' ? '三日時間表' : '每週時間表'}>
       {/* [F008][S005] Compact hour rows (~48px) + tighter date headers; week still scrolls sideways. */}
       <div style={{ minWidth: mode === 'week' ? 720 : 0 }}>

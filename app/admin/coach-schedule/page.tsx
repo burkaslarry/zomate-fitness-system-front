@@ -282,6 +282,7 @@ export default function AdminCoachSchedulePage() {
             onModeChange={setMode}
             onNavigate={setSelectedDay}
             showCoach
+            compactMonth
             viewOptions={[["month", "月"], ["day", "日"], ["agenda", "排程"]]}
           />
         </section>

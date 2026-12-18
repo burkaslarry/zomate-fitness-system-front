@@ -31,7 +31,7 @@ test("legacy entries share month/day/agenda filters and coach events", async ({ 
     if (path === "/api/auth/me") return route.fulfill({ json: { role: "ADMIN", username: "qa" } });
     if (path === "/api/admin/coaches") return route.fulfill({ json: [{ id: 7, full_name: "QA Coach" }] });
     if (path.includes("course-categories")) return route.fulfill({ json: [{ id: 1, name: "新1:1" }, { id: 2, name: "Yoga 1:1" }] });
-    if (path === "/api/coach/sessions") return route.fulfill({ json: [1, 2].map(id => ({ enrollment_id: id, student_id: id, student_name: `Student ${id}`, coach_id: 7, coach_name: "QA Coach", category_id: id, category_name: "舊分類", course_title: "舊 Package 名稱", session_date: "2026-12-18", start_time: `${id + 9}:00`, end_time: `${id + 10}:00`, branch_name: "QA", attendance_status: "未簽到", coach_time_confirmed: true })) });
+    if (path === "/api/coach/sessions") return route.fulfill({ json: [1, 2, 3, 4].map(id => ({ enrollment_id: id, student_id: id, student_name: `Student ${id}`, coach_id: 7, coach_name: "QA Coach", category_id: id === 1 ? 1 : 2, category_name: "舊分類", course_title: "舊 Package 名稱", session_date: "2026-12-18", start_time: `${id + 9}:00`, end_time: `${id + 10}:00`, branch_name: "QA", attendance_status: "未簽到", coach_time_confirmed: true })) });
     if (path === "/api/coach/personal-blocks") return route.fulfill({ json: [{ id: 3, coach_id: 7, title: "其他事項 QA", kind: "personal", start_at: "2026-12-18T14:00:00", end_at: "2026-12-18T15:00:00" }] });
     return route.fulfill({ json: [] });
   });
@@ -39,6 +39,11 @@ test("legacy entries share month/day/agenda filters and coach events", async ({ 
   await expect(page).toHaveURL(/\/admin\/coach-schedule$/);
   const calendar = page.getByLabel("教練排程日曆", { exact: true });
   await expect(calendar.getByRole("button", { name: "月", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(calendar.getByLabel("完整月曆")).toContainText("5 項");
+  await expect(calendar.getByLabel("完整月曆").getByRole("button").filter({ hasText: "Student 4" }).filter({ visible: true })).toHaveCount(0);
+  await calendar.getByRole("button", { name: "+2 · 查看全部", exact: true }).filter({ visible: true }).click();
+  await expect(calendar.getByRole("button", { name: "排程", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(calendar.getByLabel("行程清單")).toContainText("Student 4");
   await expect(calendar).toContainText("其他事項 QA");
   await expect(calendar).not.toContainText("舊 Package 名稱");
   await page.getByRole("button", { name: "新1:1", exact: true }).click();
@@ -48,6 +53,7 @@ test("legacy entries share month/day/agenda filters and coach events", async ({ 
   await expect(calendar).toContainText("其他事項 QA");
   await calendar.getByRole("button", { name: "日", exact: true }).click();
   await expect(page.getByLabel("每日時間表", { exact: true })).toBeVisible();
+  await expect(calendar.getByRole("status")).toContainText("共 2 項事項");
   await page.setViewportSize({ width: 390, height: 844 });
   for (const name of ["月", "日", "排程"]) await expect(calendar.getByRole("button", { name, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "開啟選單" }).click();

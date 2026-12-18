@@ -1,5 +1,10 @@
 # Zomate Fitness Frontend
 
+`[F008][S007]` Staff month cells preview the first three chronological events and
+show the daily total. Date / view-all opens the complete filtered daily agenda;
+day and agenda views display the selected day's event count.
+職員月曆每日只預覽頭三項，按日期／查看全部開啟當日完整排程，日及排程顯示事項總數。
+
 `[F004][S002]` Payment attachment links and white detail buttons use black labels;
 the action column reserves width and prevents vertical text wrapping.
 付款表格白底操作用黑字，詳情按鈕保持橫排及可點按大小。
