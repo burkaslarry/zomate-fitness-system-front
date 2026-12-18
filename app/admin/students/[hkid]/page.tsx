@@ -139,6 +139,8 @@ export default function AdminStudentDetailPage() {
   const [data, setData] = useState<MemberFull | null>(null);
   const [tab, setTab] = useState<(typeof tabs)[number]>("資料");
   const [toast, setToast] = useState("");
+  const [showParq, setShowParq] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
   const [categories, setCategories] = useState<CatRow[]>([]);
   const [catId, setCatId] = useState<number | "">("");
   /** [F004][S002] Legacy category ledger — shell course + WA use this coach. */
@@ -908,6 +910,8 @@ export default function AdminStudentDetailPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {/* [F001][S004] Health questionnaire opens only on explicit request. */}
+              <button type="button" aria-expanded={showParq} onClick={() => { setTab("資料"); setShowParq(!showParq); }} className="min-h-11">{showParq ? "收起 PAR-Q" : "查看 PAR-Q"}</button>
               {data?.profile.is_active && (
                 <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-sm text-emerald-800">活躍</span>
               )}
@@ -926,9 +930,9 @@ export default function AdminStudentDetailPage() {
               {/* [F002][S001] Deprecated direct trial grant; all purchases now start at unified payment. */}
               <Link
                 href={`/regCourse?type=renewal&student=${encodeURIComponent(String(data?.profile.phone ?? ""))}`}
-                className="rounded-lg border border-purple-300 bg-purple-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-purple-700"
+                className="btn-primary inline-flex min-h-11 items-center rounded-lg border px-4 py-2 text-sm font-semibold"
               >
-                + Purchase / 買堂
+                報課 / 買堂
               </Link>
               <button
                 type="button"
@@ -969,10 +973,15 @@ export default function AdminStudentDetailPage() {
         </div>
         <section className="rounded-xl border border-ink/15 bg-surface p-5 text-ink">
           {tab === "資料" && data && (
-            <div className="grid gap-5 md:grid-cols-[220px_1fr]">
+            <div className="grid gap-5 md:grid-cols-[minmax(200px,1fr)_2fr]">
+              {/* [F003][S005] Lead with the existing actual balance; never infer credits from booked counts. */}
+              <div className="rounded-2xl border border-ink/15 bg-surface p-6">
+                <h3 className="text-lg font-semibold">堂數</h3>
+                <p className="mt-4 text-4xl font-semibold tabular-nums">{ledgerBalance}</p>
+                <p className="mt-2 text-sm text-ink/60">可扣堂餘額</p>
               <div
                 className={`aspect-square overflow-hidden rounded-xl border border-ink/10 bg-canvas${
-                  hasPhoto ? "" : " hidden md:block"
+                  hasPhoto ? " mt-5" : " hidden"
                 }`}
               >
                 {hasPhoto ? (
@@ -992,7 +1001,11 @@ export default function AdminStudentDetailPage() {
                   </div>
                 )}
               </div>
-              <dl className="grid gap-3 sm:grid-cols-2">
+              </div>
+              <dl className="grid gap-5 rounded-2xl border border-ink/15 bg-surface p-6 sm:grid-cols-2">
+                <div className="sm:col-span-2"><h3 className="text-lg font-semibold">個人資料</h3></div>
+                <div><dt className="text-xs text-ink/50">姓名</dt><dd>{data.profile.full_name}</dd></div>
+                <div><dt className="text-xs text-ink/50">手機</dt><dd>{data.profile.phone}</dd></div>
                 <div>
                   <dt className="text-xs text-ink/50">Email</dt>
                   <dd>{data.profile.email ?? "—"}</dd>
@@ -1024,7 +1037,9 @@ export default function AdminStudentDetailPage() {
                   <dd>{ledgerBalance} 堂</dd>
                 </div>
               </dl>
-              <form
+              {/* [F007][S004] Keep profile reading separate from editing on the first screen. */}
+              <div className="md:col-span-2"><button type="button" aria-expanded={editingProfile} onClick={() => setEditingProfile(!editingProfile)}>{editingProfile ? "取消編輯" : "編輯資料"}</button></div>
+              {editingProfile && <form
                 key={`profile-${data.profile.id}-${data.profile.phone}`}
                 onSubmit={(event) => void onSaveProfile(event)}
                 className="space-y-3 rounded-xl border border-ink/10 bg-canvas p-4 md:col-span-2"
@@ -1068,8 +1083,9 @@ export default function AdminStudentDetailPage() {
                 >
                   {profileSaving ? "儲存中…" : "儲存學生資料"}
                 </button>
-              </form>
-              <div className="space-y-3 rounded-xl border border-ink/10 bg-canvas p-4 md:col-span-2">
+              </form>}
+              <details className="space-y-3 rounded-xl border border-ink/10 bg-canvas p-4 md:col-span-2">
+                <summary className="cursor-pointer font-semibold">查看簽名</summary>
                 <div>
                   <h3 className="text-sm font-semibold text-ink">簽名圖</h3>
                   <p className="mt-1 text-xs text-ink/55">入職／登記流程 Step 3 數碼簽名（canvas PNG）。</p>
@@ -1137,8 +1153,8 @@ export default function AdminStudentDetailPage() {
                     開啟原圖
                   </a>
                 ) : null}
-              </div>
-              <div className="space-y-3 rounded-xl border border-ink/10 bg-canvas p-4 md:col-span-2">
+              </details>
+              {showParq && <div className="space-y-3 rounded-xl border border-ink/10 bg-canvas p-4 md:col-span-2">
                 <div>
                   <h3 className="text-sm font-semibold text-ink">PAR-Q ／ 醫生證明</h3>
                   <p className="mt-1 text-xs text-ink/55">
@@ -1200,7 +1216,7 @@ export default function AdminStudentDetailPage() {
                     </button>
                   </form>
                 ) : null}
-              </div>
+              </div>}
             </div>
           )}
           {(tab === "現有課程" || tab === "過往課程記錄") && data && (

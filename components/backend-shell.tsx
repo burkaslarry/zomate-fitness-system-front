@@ -8,6 +8,7 @@
  */
 
 import Link from "next/link";
+import Image from "next/image";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
@@ -19,17 +20,17 @@ import BuildFooter from "./build-footer";
 
 type NavItem = { href: string; label: string };
 
-const MENU_SECTIONS: { frameClass: string; items: NavItem[] }[] = [
+const MENU_SECTIONS: { label?: string; frameClass: string; items: NavItem[] }[] = [
   {
-    frameClass: "rounded-xl border border-primary/30 bg-primary/5 p-2",
+    label: "總覽", frameClass: "px-1 py-2",
     items: [
-      { href: "/admin", label: "後台面板" },
+      { href: "/admin", label: "營運總覽" },
       { href: "/register", label: "+ 新會員" },
       { href: "/regCourse", label: "+ 報 Course / 收費" }
     ]
   },
   {
-    frameClass: "rounded-xl border border-ink/10 bg-white/60 p-2",
+    label: "會員與收費", frameClass: "px-1 py-2",
     items: [
       { href: "/admin/students", label: "學生名單" },
       { href: "/admin/coaches", label: "教練" },
@@ -38,7 +39,7 @@ const MENU_SECTIONS: { frameClass: string; items: NavItem[] }[] = [
     ]
   },
   {
-    frameClass: "rounded-xl border border-ink/10 bg-white/60 p-2",
+    label: "課堂與排程", frameClass: "px-1 py-2",
     items: [
       { href: "/admin/branches", label: "分店/課堂類別管理" },
       { href: "/coach/calendar", label: "學生上堂" },
@@ -49,17 +50,17 @@ const MENU_SECTIONS: { frameClass: string; items: NavItem[] }[] = [
     ]
   },
   {
-    frameClass: "rounded-xl border border-ink/10 bg-white/60 p-2",
+    label: "教練", frameClass: "px-1 py-2",
     items: [
       { href: "/admin/finance/payroll", label: "教練出勤收入匯出" }
     ]
   },
   {
-    frameClass: "rounded-xl border border-primary/30 bg-primary/5 p-2",
+    label: "設定", frameClass: "px-1 py-2",
     items: [{ href: "/admin/system-users", label: "系統帳號 · Access Rights" }]
   },
   {
-    frameClass: "rounded-xl border border-ink/10 bg-white/60 p-2",
+    frameClass: "px-1 py-2",
     items: [{ href: "/admin/settings/whatsapp", label: "Whatsapp 設定" }]
   }
 ];
@@ -68,7 +69,7 @@ const MENU_SECTIONS: { frameClass: string; items: NavItem[] }[] = [
 function navLinkClass(active: boolean): string {
   return `flex min-h-11 items-center gap-3 rounded-lg border-l-[3px] border-transparent px-3 py-2 text-[13px] leading-5 transition ${
     active
-      ? "border-primary bg-primary/15 text-black shadow-[inset_0_0_0_1px_rgba(45,36,34,0.06)]"
+      ? "border-brand bg-brand text-white font-semibold"
       : "text-ink/80 hover:bg-canvas/80 hover:text-ink"
   }`;
 }
@@ -356,6 +357,8 @@ export default function BackendShell({
     <>
       {filteredMenuSections.map((section, si) => (
         <div key={si} className={section.frameClass}>
+          {/* [F006][S002] Reference-style text groups keep navigation distinct from content cards. */}
+          {section.label && <p className="mb-2 px-3 text-xs font-semibold text-ink/60">{section.label}</p>}
           <div className="space-y-0.5">
             {section.items.map((item) => {
               const active = isNavActive(pathname, item.href);
@@ -490,6 +493,7 @@ export default function BackendShell({
                 選單
               </button>
             ) : null}
+            <Image src="/zomate-logo.png" alt="Zomate Fitness" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
             <h1 className="min-w-0 flex-1 truncate text-[16px] font-semibold tracking-[-0.02em] text-ink md:text-lg">{title}</h1>
           </div>
           <div className="flex shrink-0 items-center gap-2">

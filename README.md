@@ -1,5 +1,11 @@
 # Zomate Fitness Frontend
 
+`[F006][S001–S002][F004][S001]` Reference UI: cream cards, brown primary actions
+and table headings, grouped navigation, four-column desktop dashboard and shortcuts.
+介面依照確認截圖：暖白卡片、深啡操作／表頭、分組選單、四欄營運總覽及高頻捷徑。
+`[F001][S004]` Student detail → **查看 PAR-Q** opens health details on demand;
+profile editing and signatures also open explicitly. 學生詳情預設收起 PAR-Q、編輯表單及簽名。
+
 `[F006][S001–S002]` Login, menus and backend tables share warm white surfaces,
 thin borders and peach actions. 登入、選單、後台表格統一暖白底、幼邊框及桃色操作。
 

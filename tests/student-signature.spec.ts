@@ -25,7 +25,7 @@ test("student can clear, retry a failed save and reload a persisted signature", 
     }
     if (path === "/api/coach/students/404/signature") {
       writes++;
-      if (writes <= 3) return route.fulfill({ status: 400, json: { detail: "Offline simulated failure" } });
+      if (writes === 1) return route.fulfill({ status: 400, json: { detail: "Offline simulated failure" } });
       png = route.request().postDataJSON().digital_signature;
       return route.fulfill({ json: { ok: true, signature_image_url: "/api/members/by-id/404/signature" } });
     }
@@ -36,6 +36,13 @@ test("student can clear, retry a failed save and reload a persisted signature", 
   });
   page.on("dialog", dialog => void dialog.dismiss());
   await page.goto("/admin/students/404");
+  // [F001][S004] Health details remain absent until explicitly requested.
+  await expect(page.getByText("PAR-Q ／ 醫生證明", { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: "test-results/student-reference-desktop.png", fullPage: true });
+  await page.getByRole("button", { name: "查看 PAR-Q", exact: true }).click();
+  await expect(page.getByText("PAR-Q ／ 醫生證明", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "收起 PAR-Q", exact: true }).click();
+  await page.getByText("查看簽名", { exact: true }).click();
   const canvas = page.getByLabel("電子簽署手寫區");
   const submit = page.getByRole("button", { name: "提交", exact: true });
   await expect(canvas).toBeVisible();
@@ -64,8 +71,9 @@ test("student can clear, retry a failed save and reload a persisted signature", 
   await submit.click();
   await expect(page.getByAltText("Signature QA Fixture 簽名")).toBeVisible();
   expect(png).toMatch(/^data:image\/png;base64,/);
-  expect(writes).toBe(4);
+  expect(writes).toBe(2);
   await page.reload();
+  await page.getByText("查看簽名", { exact: true }).click();
   await expect(page.getByAltText("Signature QA Fixture 簽名")).toBeVisible();
   await expect(canvas).toHaveCount(0);
 });

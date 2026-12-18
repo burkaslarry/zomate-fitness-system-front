@@ -66,16 +66,15 @@ function AdminPaymentSummary({ data }: { data?: PaymentSummary }) {
         </div>
         <Link href="/admin/payments" className="rounded-lg border border-emerald-300/60 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-ink hover:bg-emerald-100">付款紀錄 →</Link>
       </div>
-      <dl className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
+      <dl className="mt-4 space-y-2">
         {[
-          { label: "每月總收款（Admin 已確認）", amount: data?.confirmed_this_month, date: data?.month },
-          { label: "每日總收款（Admin 已確認）", amount: data?.confirmed_today, date: data?.date },
-          { label: "待 Admin 確認總金額", amount: data?.pending_amount, date: "所有日期" },
+          { label: "本月已確認（有確認日期）", amount: data?.confirmed_this_month, date: data?.month },
+          { label: "今日已確認", amount: data?.confirmed_today, date: data?.date },
+          { label: "待確認總額", amount: data?.pending_amount, date: "所有日期" },
         ].map((card) => (
-          <div key={card.label} className="min-w-0 rounded-xl border border-ink/10 bg-canvas p-3 sm:p-4">
-            <dt className="text-xs text-ink/60">{card.label}</dt>
-            <dd className="mt-2 break-words text-[22px] font-semibold tabular-nums leading-tight text-ink">{card.amount === undefined ? "—" : money.format(card.amount)}</dd>
-            <p className="mt-1 text-[11px] text-ink/50">{card.date ?? "等待收款摘要"}</p>
+          <div key={card.label} className="flex flex-wrap items-baseline gap-x-2 text-base">
+            <dt>{card.label}：</dt>
+            <dd className="font-semibold tabular-nums">{card.amount === undefined ? "—" : money.format(card.amount)}</dd>
           </div>
         ))}
       </dl>
@@ -388,16 +387,18 @@ export default function AdminPage() {
   }
 
   return (
-    <BackendShell title="後台 Admin">
+    <BackendShell title="管理系統">
       <div className="mx-auto w-full max-w-7xl space-y-6">
         {status && (
           <p className="rounded-lg border border-amber-200/80 bg-amber-50 px-3 py-2 text-sm text-ink">{status}</p>
         )}
 
-        <section className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7">
+        {/* [F004][S001] Reference dashboard hierarchy uses four readable KPI columns. */}
+        <div><h2 className="text-3xl font-semibold tracking-tight">營運總覽</h2><p className="mt-2 text-sm text-ink/60">學生、課堂與收款概況</p></div>
+        <section className="grid grid-cols-2 gap-4 xl:grid-cols-4">
           {cards.map((card) => {
             const cardClass =
-              "min-h-[5.5rem] rounded-xl border border-ink/10 bg-surface p-3 shadow-sm ring-1 ring-ink/[0.04] sm:min-h-0 sm:p-5";
+              "min-h-32 rounded-2xl border border-ink/10 bg-surface p-5 sm:p-6";
             const shell = (
               <>
                 <p className="text-[11px] leading-4 tracking-[0.02em] text-ink/60 sm:text-[12px]">{card.label}</p>
@@ -463,9 +464,17 @@ export default function AdminPage() {
           })}
         </section>
 
-        <AdminBookedSchedule />
+        <div className="grid items-start gap-5 xl:grid-cols-2"><AdminBookedSchedule /><AdminPaymentSummary data={summary.payment_summary as PaymentSummary | undefined} /></div>
 
-        <AdminPaymentSummary data={summary.payment_summary as PaymentSummary | undefined} />
+        {/* [F004][S001] Primary workflows follow the reference's high-frequency shortcut row. */}
+        <section className="rounded-2xl border border-ink/10 bg-surface p-6">
+          <h2 className="text-xl font-semibold">高頻捷徑</h2>
+          <div className="mt-5 flex flex-wrap gap-3">{[
+            { href: "/register", label: "新會員入會" }, { href: "/regCourse", label: "報課收費" },
+            { href: "/admin/course-set", label: "套餐開課" }, { href: "/admin/attendance/qr-console", label: "QR 中心" },
+            { href: "/admin/students", label: "學生名單" }, { href: "/admin/payments", label: "付款紀錄" }
+          ].map((item, index) => <Link key={item.href} href={item.href} className={`inline-flex min-h-12 items-center rounded-lg border px-5 py-3 font-semibold ${index < 2 ? "btn-primary" : "border-primary bg-primary/40 text-ink"}`}>{item.label}</Link>)}</div>
+        </section>
 
         <section className="rounded-2xl border-2 border-sky-200/70 bg-surface p-5 shadow-sm md:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">

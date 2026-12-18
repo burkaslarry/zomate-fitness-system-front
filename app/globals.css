@@ -6,10 +6,11 @@
 
 /* [F006][S001] Preserve existing small shadow/radius and focus-ring appearance. */
 @theme {
-  --color-canvas: #fdfaf9;
-  --color-surface: #f7f2f1;
-  --color-primary: #e8a598;
-  --color-ink: #2d2422;
+  --color-canvas: #fcf8f5;
+  --color-surface: #fffdfb;
+  --color-primary: #ead8d1;
+  --color-ink: #49332d;
+  --color-brand: #795348;
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --radius-sm: 0.125rem;
   --blur-sm: 4px;
@@ -49,14 +50,14 @@ button {
 
 /** Peach primary actions — label always black #000000. */
 form button[type="submit"] {
-  @apply border-ink/15 bg-primary/90 text-black hover:bg-primary;
+   @apply border-brand bg-brand text-white hover:bg-brand/90;
 }
 }
 
 /* [F006][S001] Shared semantic classes remain available to product components. */
 @layer components {
 .btn-primary {
-  @apply border-ink/15 bg-primary/90 text-black hover:bg-primary;
+   @apply border-brand bg-brand text-white hover:bg-brand/90;
 }
 
 .bg-brand-purple {
@@ -72,7 +73,7 @@ form button[type="submit"] {
   @apply w-full border-collapse text-left text-sm;
 }
 .backend-workspace table thead {
-  @apply border-b border-ink/10 bg-surface text-ink/70;
+  @apply border-b border-brand bg-brand text-white;
 }
 .backend-workspace table th {
   @apply px-4 py-3 text-xs font-semibold;
@@ -82,6 +83,18 @@ form button[type="submit"] {
 }
 .backend-workspace table tbody tr {
   @apply transition-colors hover:bg-primary/5;
+}
+/* [F006][S001] Reference presentation: cream cards and consistent fine warm borders. */
+.backend-workspace section[class*="rounded"],
+.backend-workspace article[class*="rounded"] {
+  border-color: #e5d3cb;
+  border-width: 1px;
+  background-color: var(--color-surface);
+  box-shadow: none;
+}
+.backend-workspace table th {
+  background-color: var(--color-brand);
+  color: white;
 }
 }
 
