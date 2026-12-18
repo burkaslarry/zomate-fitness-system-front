@@ -1,5 +1,19 @@
 # Zomate Fitness Frontend
 
+`[F006][S001–S002]` Login, menus and backend tables share warm white surfaces,
+thin borders and peach actions. 登入、選單、後台表格統一暖白底、幼邊框及桃色操作。
+
+`[F007][S004]` Quick start: use the top-right **Master平台 / 教練平台** button to
+switch workspace. To change your Master password, open **系統帳號 → your account
+→ 重設密碼** and enter your current password plus a 12–64-character new password.
+快速開始：右上角切換平台；Master 改密碼移至「系統帳號 → 本人帳戶 → 重設密碼」。
+`[F007][S003]` Active account cards show coach links; disabled accounts retain history.
+帳戶列表顯示綁定教練，停用帳戶保留歷史資料。
+
+`[F008][S005]` Daily lesson **WhatsApp 提醒** opens a manual reminder containing the
+booked Hong Kong date/time; the coach reviews and sends it. 每日課堂按 WhatsApp 提醒，
+預填 `Hello, 提提你（日期） (時間） Zomate Fitness 見😁`，由教練確認發送。
+
 `[F005][S004]` WhatsApp settings adds **人手重送** with an in-page historical-message
 preview, confirmation, attempt count and result. Meta acceptance remains distinct from delivery.
 WhatsApp 設定可預覽及確認補發失敗訊息，顯示次數及結果；已接受／結果未明的通知停用重送。

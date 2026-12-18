@@ -25,10 +25,11 @@ for (const username of ["funglo", "masterzoe"]) {
     });
     await page.goto("/admin");
     await expect(page.getByRole("navigation", { name: "工作台切換" }).getByRole("button")).toHaveCount(1);
-    await page.getByRole("button", { name: "切換至本人教練", exact: true }).click();
+    await expect(page.locator("header").getByRole("button", { name: "教練平台", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "教練平台", exact: true }).click();
     await expect(page).toHaveURL(/\/coach-portal$/);
-    await expect(page.getByRole("button", { name: "切換至 Master 工作台", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "切換至 Master 工作台", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Master平台", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Master平台", exact: true }).click();
     await expect(page).toHaveURL(/\/admin$/);
     expect(switches).toBe(2);
   });

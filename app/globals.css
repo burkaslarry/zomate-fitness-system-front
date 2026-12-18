@@ -66,6 +66,23 @@ form button[type="submit"] {
 .text-secondary-accessible {
   @apply text-ink/75;
 }
+
+/* [F006][S001] Backend tables share the login/menu palette; overflow stays in each table container. */
+.backend-workspace table {
+  @apply w-full border-collapse text-left text-sm;
+}
+.backend-workspace table thead {
+  @apply border-b border-ink/10 bg-surface text-ink/70;
+}
+.backend-workspace table th {
+  @apply px-4 py-3 text-xs font-semibold;
+}
+.backend-workspace table td {
+  @apply border-b border-ink/5 px-4 py-3 align-middle;
+}
+.backend-workspace table tbody tr {
+  @apply transition-colors hover:bg-primary/5;
+}
 }
 
 /** Peach backgrounds — force #000000 labels (contrast fix). */

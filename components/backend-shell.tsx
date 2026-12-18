@@ -21,7 +21,7 @@ type NavItem = { href: string; label: string };
 
 const MENU_SECTIONS: { frameClass: string; items: NavItem[] }[] = [
   {
-    frameClass: "rounded-xl border-2 border-primary/50 bg-primary/5 p-2.5",
+    frameClass: "rounded-xl border border-primary/30 bg-primary/5 p-2",
     items: [
       { href: "/admin", label: "後台面板" },
       { href: "/register", label: "+ 新會員" },
@@ -29,7 +29,7 @@ const MENU_SECTIONS: { frameClass: string; items: NavItem[] }[] = [
     ]
   },
   {
-    frameClass: "rounded-xl border-2 border-ink/15 bg-surface/80 p-2.5",
+    frameClass: "rounded-xl border border-ink/10 bg-white/60 p-2",
     items: [
       { href: "/admin/students", label: "學生名單" },
       { href: "/admin/coaches", label: "教練" },
@@ -38,7 +38,7 @@ const MENU_SECTIONS: { frameClass: string; items: NavItem[] }[] = [
     ]
   },
   {
-    frameClass: "rounded-xl border-2 border-primary/25 bg-canvas p-2.5",
+    frameClass: "rounded-xl border border-ink/10 bg-white/60 p-2",
     items: [
       { href: "/admin/branches", label: "分店/課堂類別管理" },
       { href: "/coach/calendar", label: "學生上堂" },
@@ -49,23 +49,24 @@ const MENU_SECTIONS: { frameClass: string; items: NavItem[] }[] = [
     ]
   },
   {
-    frameClass: "rounded-xl border-2 border-ink/12 bg-surface/60 p-2.5",
+    frameClass: "rounded-xl border border-ink/10 bg-white/60 p-2",
     items: [
       { href: "/admin/finance/payroll", label: "教練出勤收入匯出" }
     ]
   },
   {
-    frameClass: "rounded-xl border-2 border-primary/40 bg-primary/10 p-2.5",
+    frameClass: "rounded-xl border border-primary/30 bg-primary/5 p-2",
     items: [{ href: "/admin/system-users", label: "系統帳號 · Access Rights" }]
   },
   {
-    frameClass: "rounded-xl border-2 border-ink/10 bg-canvas p-2.5",
+    frameClass: "rounded-xl border border-ink/10 bg-white/60 p-2",
     items: [{ href: "/admin/settings/whatsapp", label: "Whatsapp 設定" }]
   }
 ];
 
+/** [F006][S002] Shared mobile/desktop menu uses clear active state and comfortable touch targets. */
 function navLinkClass(active: boolean): string {
-  return `flex items-center gap-3 rounded-lg border-l-[3px] border-transparent px-2.5 py-2 text-[13px] leading-5 transition ${
+  return `flex min-h-11 items-center gap-3 rounded-lg border-l-[3px] border-transparent px-3 py-2 text-[13px] leading-5 transition ${
     active
       ? "border-primary bg-primary/15 text-black shadow-[inset_0_0_0_1px_rgba(45,36,34,0.06)]"
       : "text-ink/80 hover:bg-canvas/80 hover:text-ink"
@@ -73,6 +74,8 @@ function navLinkClass(active: boolean): string {
 }
 
 function isNavActive(pathname: string, href: string): boolean {
+  // [F006][S002] Dashboard is active only on its own route, not every admin page.
+  if (href === "/admin") return pathname === "/admin";
   if (href === "/coach") return pathname === "/coach";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -138,9 +141,6 @@ export default function BackendShell({
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">("checking");
   const [dbStatus, setDbStatus] = useState<"idle" | "checking" | "ok" | "error" | "na">("idle");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [passwordOpen, setPasswordOpen] = useState(false);
-  const [passwordStatus, setPasswordStatus] = useState("");
-  const [passwordSaving, setPasswordSaving] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -409,7 +409,7 @@ export default function BackendShell({
     ) : null;
 
   return (
-    <div className="flex min-h-screen bg-canvas text-ink">
+    <div className="backend-workspace flex min-h-screen bg-canvas text-ink">
       {showAdminSidebar ? (
       <aside
         data-admin-sidebar
@@ -493,6 +493,10 @@ export default function BackendShell({
             <h1 className="min-w-0 flex-1 truncate text-[16px] font-semibold tracking-[-0.02em] text-ink md:text-lg">{title}</h1>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            {/* [F007][S004] Server-authorized platform switch stays in the shared top-right header. */}
+            {displaySession.availableWorkspaces?.length === 2 && <nav aria-label="工作台切換">
+              <button type="button" onClick={() => void switchWorkspace(displaySession.workspace === "coach" ? "master" : "coach")} className="min-h-11 whitespace-nowrap rounded-lg border border-primary/40 bg-primary/15 px-3 text-xs font-semibold md:text-sm">{displaySession.workspace === "coach" ? "Master平台" : "教練平台"}</button>
+            </nav>}
             {layout === "coach" ? (
               <button
                 type="button"
@@ -504,7 +508,7 @@ export default function BackendShell({
             ) : null}
             <div
               data-admin-user-badge
-              className="flex h-9 shrink-0 items-center gap-2 rounded-full border border-ink/15 bg-surface px-3 text-[12px] text-ink md:text-[13px]"
+              className="hidden h-9 shrink-0 items-center gap-2 rounded-full border border-ink/15 bg-surface px-3 text-[12px] text-ink sm:flex md:text-[13px]"
             >
             <span
               className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/90 text-[11px] font-semibold text-black"
@@ -538,40 +542,6 @@ export default function BackendShell({
               <span className="text-sm text-ink/55">驗證登入…</span>
             </div>
           ) : null}
-        {/* [F007][S004] One server-authorized workspace toggle on mobile and desktop. */}
-        {(verifiedSession ?? storedSession)?.availableWorkspaces?.length === 2 && (
-          <nav aria-label="工作台切換" className="mb-4 flex flex-wrap gap-2">
-            <button type="button" onClick={() => void switchWorkspace(displaySession.workspace === "coach" ? "master" : "coach")} className="rounded-lg border px-4 py-2 font-semibold">{displaySession.workspace === "coach" ? "切換至 Master 工作台" : "切換至本人教練"}</button>
-          </nav>
-        )}
-        {(displaySession.isMasterAdmin || displaySession.availableWorkspaces?.includes("master")) && (
-          <div className="mb-4">
-            <button type="button" onClick={() => { setPasswordOpen(!passwordOpen); setPasswordStatus(""); }} className="rounded-lg border px-3 py-2 text-sm">修改密碼</button>
-            {passwordOpen && <form className="mt-3 grid max-w-sm gap-3 rounded-xl border p-4" onSubmit={async (event) => {
-              /** [F007][S004] Keep secrets in this form only; reset after a successful change. */
-              event.preventDefault();
-              const form = event.currentTarget;
-              const data = new FormData(form);
-              const password = String(data.get("new_password") ?? "");
-              if (password !== data.get("confirm_password")) { setPasswordStatus("兩次新密碼不一致。"); return; }
-              setPasswordSaving(true);
-              setPasswordStatus("");
-              try {
-                await api.changeOwnPassword({ current_password: String(data.get("current_password") ?? ""), new_password: password });
-                form.reset();
-                setPasswordStatus("密碼已更新，其他裝置需重新登入。");
-              } catch (error) { setPasswordStatus(error instanceof Error ? error.message : "更新失敗，請重試。"); }
-              finally { setPasswordSaving(false); }
-            }}>
-              <label>原密碼<input type="password" name="current_password" autoComplete="current-password" required className="mt-1 w-full rounded-lg border p-2" /></label>
-              <label>新密碼<input type="password" name="new_password" autoComplete="new-password" minLength={12} maxLength={64} required className="mt-1 w-full rounded-lg border p-2" /></label>
-              <label>確認新密碼<input type="password" name="confirm_password" autoComplete="new-password" minLength={12} maxLength={64} required className="mt-1 w-full rounded-lg border p-2" /></label>
-              <p className="text-xs text-ink/60">新密碼最少 12 個字元。</p>
-              <button type="submit" disabled={passwordSaving} className="rounded-lg border px-3 py-2">{passwordSaving ? "儲存中…" : "儲存密碼"}</button>
-            </form>}
-            {passwordStatus && <p role="status" className="mt-2 text-sm">{passwordStatus}</p>}
-          </div>
-        )}
         {children}
         </main>
         <BuildFooter className="border-t border-ink/10 px-3 py-2 md:px-6" />

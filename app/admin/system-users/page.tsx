@@ -10,6 +10,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import BackendShell from "../../../components/backend-shell";
+import OwnPasswordForm from "../../../components/own-password-form";
 import { alertApiError, api } from "../../../lib/api";
 import { getAuthSession, mergeAuthSessionFromMe, setAuthSession } from "../../../lib/auth";
 import {
@@ -110,6 +111,7 @@ export default function SystemUsersPage() {
   const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
   const [draftPermissions, setDraftPermissions] = useState<Record<number, string[]>>({});
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
+  const [ownPasswordOpen, setOwnPasswordOpen] = useState(false);
 
   const reload = useCallback(async () => {
     const [u, c] = await Promise.all([
@@ -386,7 +388,8 @@ export default function SystemUsersPage() {
         <section className="rounded-xl border border-ink/10 bg-surface p-5 shadow-sm">
           <h2 className="text-lg font-semibold text-ink">帳號列表 · 修改權限</h2>
           <ul className="mt-4 space-y-3">
-            {users.map((u) => {
+            {/* [F007][S003] Operationally deleted accounts retain history but leave the active list. */}
+            {users.filter((u) => u.is_active).map((u) => {
               const expanded = expandedUserId === u.id;
               const draft = draftPermissions[u.id] ?? u.permissions ?? [];
               const roleDefaults = permissionsForRole(u.access_role as AccessRole);
@@ -401,6 +404,7 @@ export default function SystemUsersPage() {
                         {u.is_master_admin ? " · Master" : ""}
                         {u.uses_custom_permissions ? " · 自訂權限" : ""}
                       </span>
+                      <p className="mt-1 text-xs text-ink/60">綁定教練：{coaches.find((c) => c.id === u.coach_id)?.full_name ?? "未綁定"}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {!u.is_master_admin && u.is_active ? (
@@ -415,9 +419,9 @@ export default function SystemUsersPage() {
                       ) : null}
                       <button
                         type="button"
-                        disabled={busy || u.is_master_admin}
+                        disabled={busy || (u.is_master_admin && u.username !== getAuthSession()?.username)}
                         className="rounded border border-ink/15 px-2 py-1 text-xs disabled:opacity-40"
-                        onClick={() => void resetPassword(u.id, u.username)}
+                        onClick={() => u.username === getAuthSession()?.username ? setOwnPasswordOpen(!ownPasswordOpen) : void resetPassword(u.id, u.username)}
                       >
                         重設密碼
                       </button>
@@ -431,6 +435,8 @@ export default function SystemUsersPage() {
                       </button>
                     </div>
                   </div>
+                  {/* [F007][S004] Own-password control lives alongside account reset controls. */}
+                  {ownPasswordOpen && u.username === getAuthSession()?.username && <div className="border-t border-ink/10 p-3"><OwnPasswordForm /></div>}
                   {expanded && !u.is_master_admin ? (
                     <div className="border-t border-ink/10 px-3 py-3">
                       <p className="text-xs text-ink/55">

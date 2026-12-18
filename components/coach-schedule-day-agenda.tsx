@@ -11,6 +11,7 @@ import { formatDateLabel } from "../lib/coach-schedule-dates";
 import { calendarChipClass, formatSessionLine, type CoachSessionRow } from "../lib/coach-sessions";
 import { sessionBalanceLabel } from "../lib/coach-sessions";
 import CoachBookingRemark from "./coach-booking-remark";
+import LessonWhatsAppReminder from "./lesson-whatsapp-reminder";
 
 type Props = {
   selectedDay: string;
@@ -57,6 +58,7 @@ export default function CoachScheduleDayAgenda({
          {/* [F003][S009] Keep past unchecked lessons cancellable; rescheduling retains its date gate. */}
          {expanded === key && <div className="space-y-2 border-t border-black/5 p-3"><p className="text-sm">{s.course_title} · {s.branch_name} · {s.attendance_status}</p>{attended ? <p className="text-sm text-ink/55">已簽到課堂已鎖定。</p> : <div className="flex gap-2">{onReschedule && !personal && !isPastDay && <button type="button" onClick={() => onReschedule(s)} className="min-h-11 flex-1 rounded-xl border border-blue-200 bg-white px-3 text-sm">改期</button>}{onCancel && (!personal || !isPastDay) && <button type="button" onClick={() => onCancel(s)} className="min-h-11 flex-1 rounded-xl border border-red-200 bg-white px-3 text-sm text-red-800">{personal ? "移除事項" : "代取消"}</button>}</div>}</div>}
         <CoachBookingRemark session={s} actionsVisible={expanded === key} />
+        {!isPastDay && !personal && <div className="px-3 pb-3"><LessonWhatsAppReminder session={s} /></div>}
       </li>;
     })}</ul>}
   </section>;
@@ -143,6 +145,7 @@ export default function CoachScheduleDayAgenda({
                 </div>
               ) : null}
               <div className="w-full"><CoachBookingRemark session={s} /></div>
+              {!isPastDay && <LessonWhatsAppReminder session={s} />}
             </li>
           ))}
         </ul>

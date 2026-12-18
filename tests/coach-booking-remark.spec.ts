@@ -31,6 +31,12 @@ for (const width of [390, 1280]) {
     });
     await page.goto("/coach-portal?tab=schedule");
     const card = page.getByRole("listitem").filter({ hasText: "Remark QA" }).first();
+    // [F008][S005] Reminder targets this student's phone and exact booked date/time without sending.
+    const reminder = card.getByRole("link", { name: "WhatsApp 提醒" });
+    await expect(reminder).toBeVisible();
+    const reminderUrl = new URL((await reminder.getAttribute("href"))!);
+    expect(reminderUrl.pathname).toBe("/85290000001");
+    expect(reminderUrl.searchParams.get("text")).toBe("Hello, 提提你（2026-12-03） (18:00） Zomate Fitness 見😁");
     // [F008][S006] Note actions stay hidden until the lesson overflow is expanded.
     await expect(card.getByRole("button", { name: "＋ 新增備註" })).toHaveCount(0);
     await card.getByRole("button", { name: "Remark QA課堂選項" }).click();
