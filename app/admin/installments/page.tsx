@@ -10,7 +10,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import BackendShell from "../../../components/backend-shell";
-import { alertApiError, api } from "../../../lib/api";
+import { alertApiError, api, downloadReceiptFile } from "../../../lib/api";
 import { formatHktDateTime } from "../../../lib/format-hkt";
 import type {
   InstallmentLedgerPeriod,
@@ -196,7 +196,7 @@ export default function AdminInstallmentsPage() {
         <div>
           <h2 className="text-xl font-semibold text-ink sm:text-2xl">分期付款學生</h2>
           <p className="mt-1 text-sm text-ink/65">
-            同一份分期 ledger 計算後台「跟進分期」數字：課程分期（每期 PIN）＋類別分期計劃，期數與金額與付款紀錄一致。
+            查看各期金額、到期日、付款狀態及付款證明。
           </p>
         </div>
 
@@ -338,23 +338,26 @@ export default function AdminInstallmentsPage() {
                   </div>
                 </div>
 
-                <details className="mt-3 rounded-lg border border-ink/10 bg-canvas/60">
+                <details open className="mt-3 rounded-md border border-ink/10 bg-canvas/60">
                   <summary className="cursor-pointer px-3 py-2 text-[12px] font-medium text-ink/70">
                     期數詳情（{row.total_installments} 期）
                   </summary>
-                  <ul className="divide-y divide-ink/8 px-3 pb-2">
+                  <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-xs">
+                    <thead className="border-y border-ink/10 bg-canvas"><tr>{["期", "金額", "到期", "狀態", "已付日", "文件", "操作"].map(label => <th key={label} scope="col" className="px-3 py-2 font-semibold">{label}</th>)}</tr></thead>
+                    <tbody className="divide-y divide-ink/8">
                     {row.periods.map((period) => (
-                      <li
+                      <tr
                         key={period.installment_no}
-                        className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-[12px]"
+                        className="text-[12px] [&>td]:px-3 [&>td]:py-3"
                       >
-                        <span className="font-medium text-ink/80">第 {period.installment_no} 期</span>
-                        <span className="tabular-nums text-ink/65">{money(period.amount)}</span>
-                        <span className="text-ink/50">
+                        <td className="font-medium text-ink/80">第 {period.installment_no} 期<br /><span className="text-[10px] font-normal text-ink/50">
                           {period.lesson_from != null && period.lesson_to != null
                             ? `第 ${period.lesson_from}–${period.lesson_to} 堂`
                             : ""}
-                        </span>
+                        </span></td>
+                        <td className="tabular-nums text-ink/65">{period.amount == null ? "未設定" : money(period.amount)}</td>
+                        <td className="text-ink/60">{period.due_date || "未記錄"}</td>
+                        <td>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[11px] ${
                             period.paid
@@ -370,17 +373,10 @@ export default function AdminInstallmentsPage() {
                               ? "待 Admin 確認"
                               : "未付款"}
                         </span>
-                        <span className="text-[11px] text-ink/45">
-                          {period.paid
-                            ? period.paid_at
-                              ? formatHktDateTime(period.paid_at)
-                              : "已付款"
-                            : period.pending_confirmation
-                              ? "已上載付款證明"
-                              : period.due_date
-                                ? `到期 ${period.due_date}`
-                                : ""}
-                        </span>
+                        </td>
+                        <td className="text-ink/60">{period.paid_at ? formatHktDateTime(period.paid_at) : "未記錄"}</td>
+                        <td>{period.proof_receipt_id ? <button type="button" onClick={() => void downloadReceiptFile(period.proof_receipt_id!).catch(alertApiError)} className="min-h-11 text-primary underline">下載付款證明</button> : <span className="text-ink/50">未有文件</span>}</td>
+                        <td>
                         {!period.paid && period.pending_confirmation ? (
                           <button
                             type="button"
@@ -400,9 +396,10 @@ export default function AdminInstallmentsPage() {
                             上傳付款證明
                           </button>
                         ) : null}
-                      </li>
+                        </td>
+                      </tr>
                     ))}
-                  </ul>
+                    </tbody></table></div>
                 </details>
 
                 {proofTarget?.rowId === row.id ? (

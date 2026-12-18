@@ -42,11 +42,8 @@ const MENU_SECTIONS: { label?: string; frameClass: string; items: NavItem[] }[] 
     label: "課堂與排程", frameClass: "px-1 py-2",
     items: [
       { href: "/admin/branches", label: "分店/課堂類別管理" },
-      { href: "/coach/calendar", label: "學生上堂" },
-      { href: "/coach", label: "教練上堂" },
-      { href: "/admin/coach-schedule", label: "教練課堂排程" },
-      { href: "/admin/attendance/qr-console", label: "QR 簽到中心" },
-      { href: "/student", label: "學生入口" }
+      { href: "/admin/coach-schedule", label: "學生課堂與教練排程" },
+      { href: "/admin/attendance/qr-console", label: "QR 簽到中心" }
     ]
   },
   {
@@ -83,12 +80,7 @@ function isNavActive(pathname: string, href: string): boolean {
 
 /** [F006][S002] Admin mobile — quick tabs for 教練上堂 section. */
 const ADMIN_MOBILE_COACH_TABS = [
-  { href: "/coach", label: "教練上堂", match: (p: string) => p === "/coach" },
-  {
-    href: "/coach/calendar",
-    label: "學生上堂",
-    match: (p: string) => p.startsWith("/coach/calendar")
-  }
+  { href: "/admin/coach-schedule", label: "課堂與排程", match: (p: string) => p === "/admin/coach-schedule" || p === "/coach" || p.startsWith("/coach/calendar") }
 ] as const;
 
 /** [F006][S002] Admin mobile — primary shortcuts for staff on phone. */
@@ -113,7 +105,7 @@ const ADMIN_MOBILE_MAIN_TABS = [
 ] as const;
 
 function isCoachSectionPath(pathname: string): boolean {
-  return pathname === "/coach" || pathname.startsWith("/coach/");
+  return pathname === "/admin/coach-schedule" || pathname === "/coach" || pathname.startsWith("/coach/");
 }
 
 /** Routes that show admin bottom nav on mobile (staff workflows). */

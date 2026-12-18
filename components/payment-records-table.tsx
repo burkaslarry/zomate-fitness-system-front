@@ -39,7 +39,7 @@ type OptionalColumn = "status" | "coach" | "receipt";
 const OPTIONAL_COLUMNS: { id: OptionalColumn; label: string }[] = [
   { id: "status", label: "狀態" },
   { id: "coach", label: "教練" },
-  { id: "receipt", label: "收據" }
+  { id: "receipt", label: "附件" }
 ];
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
@@ -77,11 +77,10 @@ function statusBadge(status: PaymentRecordRow["status"]) {
 
 /** Outstanding category/course installments need upload too — not only renewal missing_receipt. */
 function canUploadPaymentProof(row: PaymentRecordRow): boolean {
-  if (row.receipt_id || row.receipt_url || row.status === "paid" || row.status === "pending_confirmation") return false;
-  if (row.status === "missing_receipt" || row.record_type === "renewal") return true;
+  if (row.receipt_id || row.receipt_url) return false;
+  if (row.record_type === "renewal" || row.record_type === "receipt") return true;
   return (
     row.record_type === "installment" &&
-    row.status === "outstanding" &&
     Boolean(row.installment_plan_id || row.course_enrollment_id)
   );
 }
@@ -178,7 +177,7 @@ export default function PaymentRecordsTable({
   const [visibleOptional, setVisibleOptional] = useState<Record<OptionalColumn, boolean>>({
     status: true,
     coach: false,
-    receipt: false
+    receipt: true
   });
   const [detailRow, setDetailRow] = useState<PackagePaymentRecord | null>(null);
   const [countDraft, setCountDraft] = useState({ attended: "", remaining: "" });
@@ -481,8 +480,10 @@ export default function PaymentRecordsTable({
     }
   }
 
-  async function handleUploadFile(file: File) {
-    if (!detailRow) return;
+  /** [F004][S002] Attach evidence from the table or detail dialog using the same scoped upload. */
+  async function handleUploadFile(file: File, targetRow = detailRow) {
+    if (!targetRow || uploading) return;
+    const detailRow = targetRow;
     const lower = file.name.toLowerCase();
     const okExt = [".pdf", ".png", ".jpg", ".jpeg", ".webp"].some((ext) => lower.endsWith(ext));
     if (!okExt) {
@@ -532,13 +533,13 @@ export default function PaymentRecordsTable({
           detailRow.course_enrollment_id ||
             (detailRow.record_type === "installment" && detailRow.installment_plan_id)
         );
-        setDetailRow({
-          ...detailRow,
-          status: awaitsConfirm ? "pending_confirmation" : "paid",
+        setDetailRow(current => current?.id === detailRow.id ? {
+          ...current,
+          status: detailRow.status === "paid" ? "paid" : awaitsConfirm ? "pending_confirmation" : detailRow.status,
           receipt_id: res.id,
           receipt_url: res.file_url ?? detailRow.receipt_url,
           download_url: res.download_url ?? `/api/receipts/${res.id}/download`
-        });
+        } : current);
       }
     } catch (e) {
       alertApiError(e);
@@ -576,6 +577,19 @@ export default function PaymentRecordsTable({
         ) : null}
       </span>
     );
+  }
+
+  /** [F004][S002] Existing attachment links or a direct file picker, without changing table layout. */
+  function AttachmentCell({ row }: { row: PaymentRecordRow }) {
+    if (row.receipt_id || row.receipt_url) return <ReceiptLinks row={row} />;
+    return <label className={`inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-md border border-ink/15 px-2 text-xs font-medium text-ink ${uploading ? "opacity-50" : "hover:bg-canvas"}`}>
+      <Upload className="h-3.5 w-3.5" aria-hidden />{uploading ? "上傳中…" : "上傳附件"}
+      <input aria-label={`上傳附件：${row.student_name} ${row.label}`} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" disabled={uploading} className="sr-only" onChange={event => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (file) void handleUploadFile(file, row);
+      }} />
+    </label>;
   }
 
   const showStatus = visibleOptional.status;
@@ -899,9 +913,9 @@ export default function PaymentRecordsTable({
                 <dd>{fmtDate(row.created_at)}</dd>
               </div>
             </dl>
-            {showReceipt && (row.receipt_id || row.receipt_url) ? (
+            {showReceipt ? (
               <div className="mt-2 text-xs">
-                <ReceiptLinks row={row} />
+                <span className="mr-2 text-ink/50">附件</span><AttachmentCell row={row} />
               </div>
             ) : null}
             {(row.status === "missing_receipt" ||
@@ -953,7 +967,7 @@ export default function PaymentRecordsTable({
               <th className="px-3 py-2">方式</th>
               {showStatus ? <th className="w-20 px-3 py-2">狀態</th> : null}
               {showCoach ? <th className="px-3 py-2">教練</th> : null}
-              {showReceipt ? <th className="px-3 py-2">收據</th> : null}
+              {showReceipt ? <th className="px-3 py-2">附件</th> : null}
               <th className="px-3 py-2">日期 (HKT)</th>
               <th className="px-3 py-2">操作</th>
             </tr>
@@ -985,20 +999,7 @@ export default function PaymentRecordsTable({
                 {showCoach ? <td className="px-3 py-2">{row.coach_name ?? "—"}</td> : null}
                 {showReceipt ? (
                   <td className="px-3 py-2">
-                    {row.receipt_id || row.receipt_url ? (
-                      <ReceiptLinks row={row} />
-                    ) : (row.status === "missing_receipt" ||
-                        (row.record_type === "installment" && row.status === "outstanding")) &&
-                      onRequestReceiptUpload ? (
-                      <WhatsAppButton
-                        label={receiptUploadBusyId === row.id ? "…" : "請上傳收據"}
-                        disabled={receiptUploadBusyId === row.id}
-                        className="px-2 py-1 text-[10px]"
-                        onClick={() => void onRequestReceiptUpload(row)}
-                      />
-                    ) : (
-                      "—"
-                    )}
+                    <AttachmentCell row={row} />
                   </td>
                 ) : null}
                 <td className="px-3 py-2 whitespace-nowrap text-xs">{fmtDate(row.created_at)}</td>

@@ -190,7 +190,7 @@ export default function AdminPaymentsPage() {
         <div>
           <h2 className="text-xl font-semibold text-ink sm:text-2xl">付款紀錄</h2>
           <p className="mt-1 text-sm text-ink/65">
-            全館學員交易、續會、收據與分期紀錄。預設顯示學員／項目／金額／方式／日期；可按「顯示欄位」打開狀態、教練、收據。按「詳情」核對收據後可「Admin 確認付款」（WhatsApp 付款狀態轉為「付款已確認」）。匯出可選 Excel 或 Excel＋付款證明（ZIP）。
+            全館學員交易、續會、收據與分期紀錄。「附件」欄可開啟已上傳文件，或直接上傳付款證明；上傳後仍需按「Admin 確認付款」確認收款。匯出可選 Excel 或 Excel＋付款證明（ZIP）。
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">

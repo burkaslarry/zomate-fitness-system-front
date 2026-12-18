@@ -1,5 +1,14 @@
 # Zomate Fitness Frontend
 
+`[F004][S002]` Payment records show an **附件** column by default. Existing proofs
+have open/download links; missing proofs have a direct file-upload control. Uploads
+reuse the scoped evidence endpoint, refresh the list and do not send WhatsApp or
+confirm payment. 付款紀錄預設顯示附件，有文件可開啟／下載，無文件可直接上傳。
+`[F008][S007]` Staff lesson entries now share `/admin/coach-schedule`, with month/day/agenda
+views and coach/category/branch/event filters. 舊學生／教練上堂入口導向統一月／日／排程頁。
+`[F004][S008]` Installments expose labelled period, amount, due, status, paid-date and document columns.
+`[F006][S002]` Navigation removes the student-entry item while preserving public student routes.
+
 `[F006][S001–S002][F004][S001]` Reference UI: cream cards, brown primary actions
 and table headings, grouped navigation, four-column desktop dashboard and shortcuts.
 介面依照確認截圖：暖白卡片、深啡操作／表頭、分組選單、四欄營運總覽及高頻捷徑。

@@ -8,9 +8,11 @@
  *        multi-coach filter chips (一教練一色), overlapping lessons in lanes.
  */
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import BackendShell from "../../../components/backend-shell";
+import CoachCategoryFilter from "../../../components/coach-category-filter";
+import { personalBlockToSessionRows, type PersonalBlockDto } from "../../../lib/coach-personal-blocks";
 import CoachScheduleCalendarNav, {
   type CalendarMode
 } from "../../../components/coach-schedule-calendar-nav";
@@ -22,6 +24,7 @@ import {
   type CoachSessionRow
 } from "../../../lib/coach-sessions";
 
+/** [F008][S007] Resolve the selected calendar month. */
 function monthOf(day: string): string {
   return day.slice(0, 7);
 }
@@ -35,23 +38,29 @@ function monthRange(month: string): { from: string; to: string } {
   return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
 }
 
+/** [F008][S007] Human-readable month label. */
 function monthLabel(month: string): string {
   const [y, m] = month.split("-").map(Number);
   return `${y} 年 ${m} 月`;
 }
 
+/** [F008][S007] Default to Hong Kong calendar date. */
 function todayKey(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Hong_Kong" }).format(new Date());
 }
 
+/** [F008][S007] Unified staff calendar, shared filters and monthly lesson statistics. */
 export default function AdminCoachSchedulePage() {
   const [allowed, setAllowed] = useState<boolean | null>(null);
-  const [mode, setMode] = useState<CalendarMode>("day");
+  const [mode, setMode] = useState<CalendarMode>("month");
   const [selectedDay, setSelectedDay] = useState(todayKey);
   const [sessions, setSessions] = useState<CoachSessionRow[]>([]);
   const [selectedCoaches, setSelectedCoaches] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("");
+  const [categoryIds, setCategoryIds] = useState<number[]>([]);
+  const [branch, setBranch] = useState("");
+  const [kind, setKind] = useState("all");
 
   useEffect(() => {
     const session = getAuthSession();
@@ -70,8 +79,25 @@ export default function AdminCoachSchedulePage() {
     const { from, to } = monthRange(month);
     setLoading(true);
     try {
-      const rows = (await api.coachSessions("all", { fromDate: from, toDate: to })) as CoachSessionRow[];
-      setSessions(Array.isArray(rows) ? rows : []);
+      // [F008][S007] Merge lessons and authorized coach events; latest category names use stable IDs.
+      const [rows, blocks, coaches, categories] = await Promise.all([
+        api.coachSessions("all", { fromDate: from, toDate: to }),
+        api.coachListPersonalBlocks({ from_date: from, to_date: to }),
+        api.coaches(),
+        api.publicCourseCategories()
+      ]) as [CoachSessionRow[], (PersonalBlockDto & { coach_id: number })[], { id: number; full_name: string }[], { id: number; name: string }[]];
+      const names = new Map(categories.map(c => [c.id, c.name]));
+      const lessons = rows.map(row => ({
+        ...row,
+        category_name: names.get(row.category_id ?? -1) ?? row.category_name,
+        // [F008][S007] Calendar display uses the current category; persisted package titles stay untouched.
+        course_title: names.get(row.category_id ?? -1) ?? (row.category_name || row.course_title)
+      }));
+      const events = blocks.flatMap(block => personalBlockToSessionRows(block).map(row => ({
+        ...row, coach_id: block.coach_id,
+        coach_name: coaches.find(coach => coach.id === block.coach_id)?.full_name ?? "未指派教練"
+      })));
+      setSessions([...lessons, ...events]);
       setStatus("");
     } catch (e) {
       alertApiError(e);
@@ -102,26 +128,28 @@ export default function AdminCoachSchedulePage() {
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
   }, [sessions]);
 
-  const visibleSessions = useMemo(
-    () =>
-      selectedCoaches.size === 0
-        ? sessions
-        : sessions.filter((s) => selectedCoaches.has((s.coach_name || "未指派教練").trim())),
-    [sessions, selectedCoaches]
-  );
+  // [F008][S007] All views share filters; events without branch/category remain visible under those filters.
+  const branches = Array.from(new Set(sessions.map(s => s.branch_name).filter(Boolean))).sort();
+  const visibleSessions = useMemo(() => sessions.filter(s =>
+    (selectedCoaches.size === 0 || selectedCoaches.has((s.coach_name || "未指派教練").trim())) &&
+    (!branch || s.personal_block_id || s.branch_name === branch) &&
+    (!categoryIds.length || s.personal_block_id || (s.category_id != null && categoryIds.includes(s.category_id))) &&
+    (kind === "all" || (kind === "lessons" ? !s.personal_block_id : kind === "trial" ? s.attendance_status === "試堂" : s.attendance_status === "personal"))
+  ), [sessions, selectedCoaches, branch, categoryIds, kind]);
+  const lessonSessions = visibleSessions.filter(s => !s.personal_block_id);
 
   const daySessions = useMemo(
-    () => visibleSessions.filter((s) => s.session_date === selectedDay),
+    () => visibleSessions.filter((s) => !s.personal_block_id && s.session_date === selectedDay),
     [visibleSessions, selectedDay]
   );
 
   const dayCheckedIn = daySessions.filter((s) => s.attendance_status === "已簽到").length;
-  const monthCheckedIn = visibleSessions.filter((s) => s.attendance_status === "已簽到").length;
+  const monthCheckedIn = lessonSessions.filter((s) => s.session_date.startsWith(month) && s.attendance_status === "已簽到").length;
 
   const monthCoachSummary = useMemo(() => {
     const map = new Map<string, { total: number; checkedIn: number; confirmed: number }>();
     for (const s of visibleSessions) {
-      if (!s.session_date.startsWith(month)) continue;
+      if (s.personal_block_id || !s.session_date.startsWith(month)) continue;
       const coach = (s.coach_name || "未指派教練").trim();
       const row = map.get(coach) ?? { total: 0, checkedIn: 0, confirmed: 0 };
       row.total += 1;
@@ -134,6 +162,7 @@ export default function AdminCoachSchedulePage() {
       .sort((a, b) => b.total - a.total || a.coach.localeCompare(b.coach));
   }, [visibleSessions, month]);
 
+  /** [F008][S007] Toggle coach selection without changing date or view. */
   function toggleCoach(name: string) {
     setSelectedCoaches((prev) => {
       const next = new Set(prev);
@@ -145,35 +174,25 @@ export default function AdminCoachSchedulePage() {
 
   if (allowed === false) {
     return (
-      <BackendShell title="教練課堂排程">
+      <BackendShell title="學生課堂與教練排程">
         <p className="text-sm text-ink/70">此頁面僅供職員帳號使用。</p>
       </BackendShell>
     );
   }
 
   return (
-    <BackendShell title="教練課堂排程">
+    <BackendShell title="學生課堂與教練排程">
       <div className="mx-auto max-w-7xl space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold text-ink sm:text-2xl">教練課堂排程</h2>
+            <h2 className="text-xl font-semibold text-ink sm:text-2xl">學生課堂與教練排程</h2>
             <p className="mt-1 text-sm text-ink/65">
-              同教練曆一樣嘅 Google 式日曆：可同時揀多位教練，教班時段容許重疊。
+              同一日曆查看學生課堂、試堂及教練其他事項；月、日及排程共用篩選。
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link
-              href="/coach"
-              className="rounded-lg border border-ink/15 bg-surface px-3 py-2 text-sm font-medium text-ink hover:border-primary/40"
-            >
-              教練上堂 →
-            </Link>
-            <Link
-              href="/coach/calendar"
-              className="rounded-lg border border-ink/15 bg-surface px-3 py-2 text-sm font-medium text-ink hover:border-primary/40"
-            >
-              學生上堂月曆 →
-            </Link>
+            <Link href="/coach/attendance" className="min-h-11 rounded-md border border-ink/15 px-3 py-3 text-sm">出勤明細／匯出</Link>
+            <button type="button" disabled={loading} onClick={() => void loadMonth()} className="min-h-11 rounded-md border border-ink/15 px-3 text-sm disabled:opacity-50">{loading ? "載入中…" : "重新整理"}</button>
           </div>
         </div>
 
@@ -188,7 +207,7 @@ export default function AdminCoachSchedulePage() {
           <div className="rounded-xl border border-ink/10 bg-surface p-3 shadow-sm sm:p-4">
             <dt className="text-[11px] text-ink/55 sm:text-xs">每月（{month || "—"}）</dt>
             <dd className="mt-1 text-[22px] font-semibold tabular-nums leading-none text-ink sm:text-[28px]">
-              {visibleSessions.filter((s) => s.session_date.startsWith(month)).length}
+              {lessonSessions.filter((s) => s.session_date.startsWith(month)).length}
             </dd>
             <p className="mt-1 text-[11px] text-ink/45">已簽到 {monthCheckedIn} 堂</p>
           </div>
@@ -203,7 +222,7 @@ export default function AdminCoachSchedulePage() {
             <dd className="mt-1 text-[22px] font-semibold tabular-nums leading-none text-ink sm:text-[28px]">
               {Math.max(
                 0,
-                visibleSessions.filter((s) => s.session_date.startsWith(month)).length - monthCheckedIn
+                lessonSessions.filter((s) => s.session_date.startsWith(month)).length - monthCheckedIn
               )}
             </dd>
           </div>
@@ -243,6 +262,13 @@ export default function AdminCoachSchedulePage() {
               );
             })}
           </div>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <label className="text-sm">日期<input aria-label="排程日期" type="date" value={selectedDay} onChange={e => { if (e.target.value) setSelectedDay(e.target.value); }} className="ml-2 min-h-11 rounded-md border border-ink/15 px-2" /></label>
+            <label className="text-sm">分店<select aria-label="分店篩選" value={branch} onChange={e => setBranch(e.target.value)} className="ml-2 min-h-11 rounded-md border border-ink/15 px-2"><option value="">全部分店</option>{branches.map(name => <option key={name}>{name}</option>)}</select></label>
+            <label className="text-sm">事項<select aria-label="事項篩選" value={kind} onChange={e => setKind(e.target.value)} className="ml-2 min-h-11 rounded-md border border-ink/15 px-2"><option value="all">全部事項</option><option value="lessons">學生課堂</option><option value="trial">試堂</option><option value="personal">其他事項</option></select></label>
+          </div>
+          <CoachCategoryFilter coachId="all" selectedIds={categoryIds} onChange={setCategoryIds} className="mt-4" />
+          <p className="mt-2 text-xs text-ink/55">分店／類別篩選仍會保留教練其他事項；可用「事項」單獨選擇學生課堂。</p>
         </section>
 
         {status ? <p className="text-sm text-rose-600">{status}</p> : null}
@@ -256,6 +282,7 @@ export default function AdminCoachSchedulePage() {
             onModeChange={setMode}
             onNavigate={setSelectedDay}
             showCoach
+            viewOptions={[["month", "月"], ["day", "日"], ["agenda", "排程"]]}
           />
         </section>
 

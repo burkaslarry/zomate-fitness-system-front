@@ -27,6 +27,8 @@ type Props = {
   mobileWeekAgenda?: boolean;
   /** [F008][S005] Phone month cells open a full selected-day page. */
   onMonthDayOpen?: (day: string) => void;
+  /** [F008][S007] Staff unified calendar exposes the requested month/day/agenda views. */
+  viewOptions?: ReadonlyArray<readonly [CalendarMode, string]>;
 };
 
 /** [F008][S005] Convert a wall-clock label into minutes for stable time-grid positioning. */
@@ -90,7 +92,7 @@ const PX_PER_MIN = HOUR_PX / 60;
 const TIME_GUTTER_PX = 44;
 
 /** [F008][S005] One shared appointment source powers every calendar view and detail popup. */
-export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessions, onSelectDay, onModeChange, onNavigate, showCoach = false, mobileWeekAgenda = false, onMonthDayOpen }: Props) {
+export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessions, onSelectDay, onModeChange, onNavigate, showCoach = false, mobileWeekAgenda = false, onMonthDayOpen, viewOptions }: Props) {
   const [detail, setDetail] = useState<CoachSessionRow | null>(null);
   const timeGridRef = useRef<HTMLDivElement>(null);
   const [monthOpen, setMonthOpen] = useState(false);
@@ -133,7 +135,7 @@ export default function CoachScheduleCalendarNav({ selectedDay, mode, rangeSessi
         {mobileWeekAgenda ? <p className="col-start-2 row-start-1 text-center text-lg font-bold">{title}</p> : <button type="button" aria-label="展開迷你月曆" aria-expanded={monthOpen} onClick={() => setMonthOpen(!monthOpen)} className="min-h-11 min-w-0 flex-1 border-0 bg-transparent px-1 shadow-none text-left text-sm font-semibold">{title} <span aria-hidden="true">{monthOpen ? "▴" : "▾"}</span></button>}
       </div>
       {!mobileWeekAgenda && <div className="flex w-full rounded-xl border border-ink/15 bg-canvas p-1 sm:w-auto" aria-label="日曆檢視">
-        {([['agenda','行程'],['day','日'],['three-day','3 日'],['week','週'],['month','月']] as const).map(([value,label]) =>
+        {(viewOptions ?? ([['agenda','行程'],['day','日'],['three-day','3 日'],['week','週'],['month','月']] as const)).map(([value,label]) =>
           <button key={value} type="button" aria-pressed={mode === value} onClick={() => onModeChange(value)} className={`min-h-10 flex-1 rounded-lg px-3 text-sm font-semibold ${mode === value ? 'bg-primary text-black' : 'border-transparent bg-transparent text-ink/60 shadow-none'}`}>{label}</button>)}
       </div>}
     </div>

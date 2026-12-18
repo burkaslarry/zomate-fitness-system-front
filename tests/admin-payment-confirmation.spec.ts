@@ -98,10 +98,10 @@ for (const scenario of [
 test("invalid deductions and cancelled confirmation do not write", async ({ page }) => {
   const state = await fixture(page);
   const dialog = await openDetails(page);
-  for (const invalid of ["", "-1", "1.5", "1000"]) {
+  for (const invalid of ["", "-1", "1.25", "1000"]) {
     await dialog.getByLabel("確認付款扣除堂數").fill(invalid);
     await dialog.getByRole("button", { name: "Admin 確認付款", exact: true }).click();
-    await expect(dialog.getByText("扣堂數必須為 0–999 的整數。", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("扣堂數必須為 0–999，以 0.5 堂為單位。", { exact: true })).toBeVisible();
     expect(state.writes).toEqual([]);
   }
   await dialog.getByLabel("確認付款扣除堂數").fill("3");
@@ -177,14 +177,14 @@ test("HKT date, coach, and chronological sorting align list and all exports", as
     await expect(labels).toHaveText([...expected]);
     const query = { start_date: "2026-12-01", end_date: "2026-12-01", coach_id: "7", status: "pending_confirmation", q: "QA", sort_order: order };
     await expect.poll(() => Object.fromEntries(state.reads.at(-1)!.searchParams)).toEqual(query);
-    for (const name of ["匯出 CSV", "匯出 Fung CSV（收錢格式）", "匯出 ZIP（CSV + 收據）"]) {
+    for (const name of ["Excel", "Excel＋付款證明（ZIP）"]) {
       const downloaded = page.waitForEvent("download");
       await page.getByRole("button", { name, exact: true }).click();
       await downloaded;
       expect(Object.fromEntries(state.exports.at(-1)!.searchParams)).toEqual(query);
     }
   }
-  expect(state.exports.map(url => url.pathname)).toEqual(Array(2).fill(["/api/admin/payment-records/export.csv", "/api/admin/payment-records/export.fung.csv", "/api/admin/payment-records/export.zip"]).flat());
+  expect(state.exports.map(url => url.pathname)).toEqual(Array(2).fill(["/api/admin/payment-records/export.xlsx", "/api/admin/payment-records/export.zip"]).flat());
   expect(state.writes).toEqual([]);
   expect(state.unexpected).toEqual([]);
 });
