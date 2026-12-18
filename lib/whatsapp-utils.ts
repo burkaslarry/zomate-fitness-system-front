@@ -16,6 +16,12 @@ export function openWhatsAppLink(url: string): void {
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
+/** [F005][S003] Manual lesson reminder uses the actual booked HKT date/time, without a template send. */
+export function lessonReminderLink(phone: string, day: string, startTime: string): string {
+  const [year, month, date] = day.split("-");
+  return waMeLink(phone, `Hello, 提提你 ${date}/${month}/${year} ${startTime.slice(0, 5)} Zomate Fitness 見😁`);
+}
+
 /** [F005][S003] PIN success message for coach reg-course WhatsApp button. */
 export function buildPinWhatsAppMessage(payload: {
   studentName: string;

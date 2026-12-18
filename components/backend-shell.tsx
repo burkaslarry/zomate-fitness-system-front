@@ -33,7 +33,6 @@ const MENU_SECTIONS: { label?: string; frameClass: string; items: NavItem[] }[] 
     label: "會員與收費", frameClass: "px-1 py-2",
     items: [
       { href: "/admin/students", label: "學生名單" },
-      { href: "/admin/coaches", label: "教練" },
       { href: "/admin/payments", label: "付款紀錄" },
       { href: "/admin/installments", label: "分期付款學生" }
     ]
@@ -49,6 +48,7 @@ const MENU_SECTIONS: { label?: string; frameClass: string; items: NavItem[] }[] 
   {
     label: "教練", frameClass: "px-1 py-2",
     items: [
+      { href: "/admin/coaches", label: "教練資料" },
       { href: "/admin/finance/payroll", label: "教練出勤收入匯出" }
     ]
   },
@@ -91,7 +91,7 @@ const ADMIN_MOBILE_MAIN_TABS = [
     label: "學生",
     match: (p: string) => p.startsWith("/admin/students")
   },
-  { href: "/regCourse", label: "報課", match: (p: string) => p === "/regCourse" },
+  { href: "/admin/coach-schedule", label: "學生課堂與教練排程", match: (p: string) => p === "/admin/coach-schedule" },
   {
     href: "/admin/coaches",
     label: "教練",
@@ -350,7 +350,7 @@ export default function BackendShell({
       {filteredMenuSections.map((section, si) => (
         <div key={si} className={section.frameClass}>
           {/* [F006][S002] Reference-style text groups keep navigation distinct from content cards. */}
-          {section.label && <p className="mb-2 px-3 text-xs font-semibold text-ink/60">{section.label}</p>}
+          {section.label && <p className="mb-2 px-3 text-xs font-bold text-ink/80">{section.label}</p>}
           <div className="space-y-0.5">
             {section.items.map((item) => {
               const active = isNavActive(pathname, item.href);

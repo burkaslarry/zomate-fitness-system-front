@@ -10,6 +10,7 @@ import type { CoachStudentBriefDto, CoachStudentRecordDto } from "../../../../ty
 import type { CoachSessionRow } from "../../../../lib/coach-sessions";
 import { formatLessonCredits } from "../../../../lib/coach-schedule-duration";
 import { packageCreditLabel, sessionBalanceLabel } from "../../../../lib/coach-sessions";
+import { lessonReminderLink } from "../../../../lib/whatsapp-utils";
 
 /** [F003][S005] Missing historical amounts/dates remain unknown rather than zero or guessed. */
 function money(value?: number | null) { return value == null ? "未記錄" : `HKD ${value.toLocaleString("en-HK", { minimumFractionDigits: 2 })}`; }
@@ -73,6 +74,9 @@ export default function CoachStudentDetailPage() {
     return () => { active = false; };
   }, [studentId, retry]);
   const selected = brief?.packages?.find(p => String(p.enrollment_id) === packageId);
+  // [F005][S003] Remind only for the selected package's next actual future booking.
+  const nextLesson = sessions.filter(s => String(s.enrollment_id) === packageId && s.attendance_status !== "已簽到" && new Date(`${s.session_date}T${s.start_time.slice(0, 5)}:00+08:00`).getTime() > Date.now())
+    .sort((a, b) => `${a.session_date} ${a.start_time}`.localeCompare(`${b.session_date} ${b.start_time}`))[0];
   // [F008][S005] History spans current and completed packages; selection only controls the balance summary.
   const rows = [...sessions].sort((a, b) => b.session_date.localeCompare(a.session_date) || b.start_time.localeCompare(a.start_time));
   const months = [...new Set(rows.map(s => s.session_date.slice(0, 7)))];
@@ -81,6 +85,7 @@ export default function CoachStudentDetailPage() {
     {loading ? <p role="status" className="p-6 text-center">載入學生詳情…</p> : error ? <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error}<button type="button" onClick={() => setRetry(value => value + 1)} className="ml-2 min-h-11 underline">重試</button></p> : record && <>
       <section aria-label="學生資料" className="mb-5 flex items-center gap-4 rounded-3xl bg-white p-5"><span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-amber-600 text-2xl font-bold text-white">{record.full_name.slice(0, 1)}</span><div className="min-w-0 flex-1"><h2 className="break-words text-xl font-bold">{record.full_name}</h2><a href={`tel:${record.phone}`} className="mt-1 block text-sm text-ink/55">☎ {record.phone}</a><p className="mt-1 text-base font-bold text-blue-900">{selected ? `餘下 ${packageCreditLabel(selected)} 堂` : `帳戶餘額 ${formatLessonCredits(record.lesson_balance)} 堂`}</p><p className="mt-1 text-sm text-ink/55">{selected?.branch_code?.toUpperCase() || selected?.branch_name || "分店未記錄"}</p></div></section>
       {(brief?.packages?.length ?? 0) > 1 && <label className="mb-4 block text-sm">選擇 Package<select aria-label="選擇 Package" value={packageId} onChange={event => setPackageId(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-ink/10 bg-white p-3 text-base">{brief!.packages!.map(p => <option key={p.enrollment_id} value={p.enrollment_id}>Package #{p.enrollment_id} · {p.branch_code?.toUpperCase() || p.branch_name} · {p.course_title} · 餘下 {packageCreditLabel(p)} 堂</option>)}</select></label>}
+      {nextLesson ? <a href={lessonReminderLink(record.phone, nextLesson.session_date, nextLesson.start_time)} target="_blank" rel="noopener noreferrer" className="mb-4 inline-flex min-h-11 items-center rounded-xl border border-emerald-600/40 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-900">通知學生</a> : <p className="mb-4 text-sm text-ink/55">通知學生：請先為此 Package 排程。</p>}
       <Link href={`/coach-portal/reg-course?student=${encodeURIComponent(record.phone)}`} className="mb-5 flex min-h-24 items-center gap-4 rounded-3xl bg-blue-900 px-5 py-4 text-white"><span className="text-3xl">↻</span><span className="flex-1"><strong className="block text-lg">續約加堂數</strong><span className="mt-1 block text-sm text-white/75">選擇新 package 並記錄付款</span></span><span>›</span></Link>
       <div aria-label="學生詳情分類" className="mb-5 grid grid-cols-4 rounded-full bg-slate-200 p-1">{[["records", "課程紀錄"], ["payments", "收費"], ["packages", "Package"], ["basics", "基本資料"]].map(([value, label]) => <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)} className={`min-h-11 rounded-full border-0 text-sm ${tab === value ? "bg-white font-bold shadow-sm" : "bg-transparent text-ink/65"}`}>{label}</button>)}</div>
       {/* [F008][S005] Show recorded form basics; missing historical values stay explicit. */}

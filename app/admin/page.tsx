@@ -264,7 +264,6 @@ function AdminBookedSchedule() {
 export default function AdminPage() {
   const [summary, setSummary] = useState<Summary>({});
   const [status, setStatus] = useState("");
-  const [origin, setOrigin] = useState("");
 
   useEffect(() => {
     api
@@ -285,7 +284,6 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      setOrigin(window.location.origin);
     }
   }, []);
 
@@ -362,29 +360,6 @@ export default function AdminPage() {
       linkLabel: "WhatsApp 設定"
     }
   ];
-
-  const onboardUrl = origin ? `${origin}/student/onboard` : "";
-  const checkinUrl = origin ? `${origin}/student/checkin?from=qr` : "";
-  const onboardQr = onboardUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(onboardUrl)}`
-    : "";
-  const checkinQr = checkinUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(checkinUrl)}`
-    : "";
-
-  async function downloadQrPdf(kind: "onboard" | "checkin") {
-    try {
-      const blob = await api.qrcodePdfBlob(kind, origin);
-      const href = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = href;
-      a.download = kind === "onboard" ? "zomate_onboarding_qrcode.pdf" : "zomate_checkin_qrcode.pdf";
-      a.click();
-      URL.revokeObjectURL(href);
-    } catch (err) {
-      setStatus(String(err));
-    }
-  }
 
   return (
     <BackendShell title="管理系統">
@@ -466,16 +441,6 @@ export default function AdminPage() {
 
         <div className="grid items-start gap-5 xl:grid-cols-2"><AdminBookedSchedule /><AdminPaymentSummary data={summary.payment_summary as PaymentSummary | undefined} /></div>
 
-        {/* [F004][S001] Primary workflows follow the reference's high-frequency shortcut row. */}
-        <section className="rounded-2xl border border-ink/10 bg-surface p-6">
-          <h2 className="text-xl font-semibold">高頻捷徑</h2>
-          <div className="mt-5 flex flex-wrap gap-3">{[
-            { href: "/register", label: "新會員入會" }, { href: "/regCourse", label: "報課收費" },
-            { href: "/admin/course-set", label: "套餐開課" }, { href: "/admin/attendance/qr-console", label: "QR 中心" },
-            { href: "/admin/students", label: "學生名單" }, { href: "/admin/payments", label: "付款紀錄" }
-          ].map((item, index) => <Link key={item.href} href={item.href} className={`inline-flex min-h-12 items-center rounded-lg border px-5 py-3 font-semibold ${index < 2 ? "btn-primary" : "border-primary bg-primary/40 text-ink"}`}>{item.label}</Link>)}</div>
-        </section>
-
         <section className="rounded-2xl border-2 border-sky-200/70 bg-surface p-5 shadow-sm md:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -540,96 +505,6 @@ export default function AdminPage() {
           ) : null}
         </section>
 
-        <section
-          data-course-management-section
-          className="rounded-2xl border-2 border-primary/25 bg-canvas p-5 shadow-sm md:p-6"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink">Course Management</h2>
-              <p className="mt-1 text-[13px] leading-5 text-ink/70">
-                建立 1:1 / 1:2 課程套餐、查看教練課表、簽到 QR 與堂數 ledger。
-              </p>
-            </div>
-            <span className="rounded-full border border-primary/40 bg-primary/15 px-3 py-1 text-xs font-medium text-black">
-              {summaryValue(summary, ["courses", "courses_total", "total_courses"])} courses
-            </span>
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:gap-3 md:grid-cols-3">
-            <Link
-              href="/admin/branches"
-              className="rounded-xl border border-amber-200/70 bg-amber-50/90 px-3 py-2.5 text-xs font-semibold text-ink shadow-sm ring-1 ring-ink/[0.04] hover:bg-amber-100/90 sm:px-4 sm:py-3 sm:text-sm"
-            >
-              分店/課堂類別管理
-              <span className="mt-1 block text-[10px] font-normal leading-4 text-ink/65 sm:text-xs">分店、課堂種類</span>
-            </Link>
-            <Link
-              href="/admin/course-set"
-              className="rounded-xl border border-violet-200/70 bg-violet-50/90 px-3 py-2.5 text-xs font-semibold text-ink shadow-sm ring-1 ring-ink/[0.04] hover:bg-violet-100/90 sm:px-4 sm:py-3 sm:text-sm"
-            >
-              Course 套餐開課
-              <span className="mt-1 block text-[10px] font-normal leading-4 text-ink/65 sm:text-xs">堂數、星期、最後一堂</span>
-            </Link>
-            <Link
-              href="/coach/calendar"
-              className="col-span-2 rounded-xl border border-sky-200/70 bg-sky-50/90 px-3 py-2.5 text-xs font-semibold text-ink shadow-sm ring-1 ring-ink/[0.04] hover:bg-sky-100/90 sm:px-4 sm:py-3 sm:text-sm md:col-span-1"
-            >
-              教練日程
-              <span className="mt-1 block text-[10px] font-normal leading-4 text-ink/65 sm:text-xs">月曆查看課堂與簽到</span>
-            </Link>
-          </div>
-        </section>
-
-        <section className="rounded-2xl border-2 border-ink/10 bg-surface p-5 shadow-sm md:p-6">
-          <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink">QR 功能中心</h2>
-          <p className="mt-1 text-[13px] leading-5 text-ink/70">
-            整合 Core 1（入職）與 Core 3（簽到）流程；版面與左側選單同一暖色調。
-          </p>
-          <div className="mt-5 grid gap-5 md:grid-cols-2">
-            <article className="rounded-xl border border-ink/10 bg-canvas p-4 shadow-sm ring-1 ring-primary/10">
-              <h3 className="text-[15px] font-semibold leading-6 text-ink">Core 1 · 數碼入職 QR</h3>
-              <p className="mt-1 text-xs leading-5 text-ink/65">學生掃描後直接進入登記頁，系統自動派發 PIN。</p>
-              {onboardQr && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={onboardQr}
-                  alt="Onboarding QR"
-                  width={160}
-                  height={160}
-                  className="mt-3 rounded-lg border border-ink/10 bg-white p-2 shadow-sm"
-                />
-              )}
-              <button
-                type="button"
-                onClick={() => void downloadQrPdf("onboard")}
-                className="mt-3 rounded-lg border border-ink/10 bg-primary px-4 py-2 text-sm font-medium text-black shadow-sm hover:bg-primary/90"
-              >
-                匯出 onboarding PDF
-              </button>
-            </article>
-            <article className="rounded-xl border border-ink/10 bg-canvas p-4 shadow-sm ring-1 ring-primary/10">
-              <h3 className="text-[15px] font-semibold leading-6 text-ink">Core 3 · 簽到 QR</h3>
-              <p className="mt-1 text-xs leading-5 text-ink/65">掃碼後直接進入簽到流程（姓名搜尋 + PIN 扣堂）。</p>
-              {checkinQr && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={checkinQr}
-                  alt="Check-in QR"
-                  width={160}
-                  height={160}
-                  className="mt-3 rounded-lg border border-ink/10 bg-white p-2 shadow-sm"
-                />
-              )}
-              <button
-                type="button"
-                onClick={() => void downloadQrPdf("checkin")}
-                className="mt-3 rounded-lg border border-ink/10 bg-primary px-4 py-2 text-sm font-medium text-black shadow-sm hover:bg-primary/90"
-              >
-                匯出 checkin PDF
-              </button>
-            </article>
-          </div>
-        </section>
       </div>
     </BackendShell>
   );

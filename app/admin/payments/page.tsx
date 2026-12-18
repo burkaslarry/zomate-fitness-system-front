@@ -25,6 +25,8 @@ export default function AdminPaymentsPage() {
   const [rows, setRows] = useState<PaymentRecordRow[]>([]);
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
+  /** [F004][S002] Reveal payment filters and import/export tools on demand. */
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [coachId, setCoachId] = useState("");
@@ -193,6 +195,10 @@ export default function AdminPaymentsPage() {
             全館學員交易、續會、收據與分期紀錄。「附件」欄可開啟已上傳文件，或直接上傳付款證明；上傳後仍需按「Admin 確認付款」確認收款。匯出可選 Excel 或 Excel＋付款證明（ZIP）。
           </p>
         </div>
+        <button type="button" aria-expanded={filtersOpen} aria-controls="payment-filters" onClick={() => setFiltersOpen(!filtersOpen)} className="min-h-11 rounded-lg border border-ink/15 bg-surface px-4 py-2 text-sm font-semibold">
+          {filtersOpen ? "收起篩選及匯入／匯出" : "篩選及匯入／匯出"}
+        </button>
+        <div id="payment-filters" hidden={!filtersOpen}>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <label className="text-xs text-ink/60">開始日期<input aria-label="付款開始日期" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="mt-1 block rounded-lg border border-ink/15 bg-surface px-3 py-2.5 text-sm" /></label>
           <label className="text-xs text-ink/60">結束日期<input aria-label="付款結束日期" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="mt-1 block rounded-lg border border-ink/15 bg-surface px-3 py-2.5 text-sm" /></label>
@@ -251,6 +257,7 @@ export default function AdminPaymentsPage() {
           </label>
         </div>
         {ioStatus ? <p className="text-sm text-ink/60">{ioStatus}</p> : null}
+        </div>
 
         {loading ? <p className="text-sm text-ink/55">載入中…</p> : null}
         {deletingId ? <p className="text-sm text-ink/55">刪除中…</p> : null}

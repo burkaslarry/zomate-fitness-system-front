@@ -43,7 +43,8 @@ import { personalBlockToSessionRows } from "../../lib/coach-personal-blocks";
 import { alertApiError, api, apiAssetUrl, downloadBlobFile, formatApiError } from "../../lib/api";
 import { getAuthSession } from "../../lib/auth";
 import { formatHktDateTime } from "../../lib/format-hkt";
-import type { CoachStudentBriefDto, CoachStudentRecordDto, CoachRemindPaymentDto } from "../../types/api";
+import type { CoachStudentBriefDto, CoachStudentRecordDto } from "../../types/api";
+import { lessonReminderLink } from "../../lib/whatsapp-utils";
 
 type CoachMe = { id: number; full_name: string; phone: string; branch_name: string | null };
 type PendingRow = {
@@ -1165,17 +1166,18 @@ export default function CoachDashboardPage() {
     router.push("/coach-portal?tab=schedule");
   }
 
-  async function sendPaymentReminder(studentId: number, courseId: number) {
+  async function notifyStudent(studentId: number, courseId: number) {
+    // [F005][S003] Select the next actual booking; never send the payment template or a placeholder date.
     if (!coach) return;
     setRemindBusy(courseId);
     setStatus("");
     try {
-      const res = (await api.coachRemindPayment(studentId, {
-        course_id: courseId,
-        coach_id: coach.id
-      })) as CoachRemindPaymentDto;
-      window.open(res.wa_link, "_blank", "noopener,noreferrer");
-      setStatus("已記錄 WhatsApp 催款訊息，並開啟 WhatsApp。");
+      const sessions = await api.coachSessions(coach.id) as CoachSessionRow[];
+      const next = sessions.filter(s => s.student_id === studentId && s.enrollment_id === courseId && s.coach_time_confirmed && !s.personal_block_id && s.attendance_status !== "已簽到" && new Date(`${s.session_date}T${s.start_time.slice(0, 5)}:00+08:00`).getTime() > Date.now())
+        .sort((a, b) => `${a.session_date} ${a.start_time}`.localeCompare(`${b.session_date} ${b.start_time}`))[0];
+      if (!next || !studentRecords) { setStatus("暫無已預約的未來課堂，請先排程。"); return; }
+      window.open(lessonReminderLink(studentRecords.phone, next.session_date, next.start_time), "_blank", "noopener,noreferrer");
+      setStatus("已開啟 WhatsApp，請核對課堂日期及時間後發送。");
     } catch (e) {
       alertApiError(e);
       setStatus(String(e));
@@ -1946,16 +1948,14 @@ export default function CoachDashboardPage() {
                     </div>
                   ) : null}
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {enr.payment_status !== "Paid" ? (
                       <button
                         type="button"
                         disabled={remindBusy === enr.enrollment_id}
-                        onClick={() => void sendPaymentReminder(studentRecords.student_id, enr.enrollment_id)}
+                        onClick={() => void notifyStudent(studentRecords.student_id, enr.enrollment_id)}
                         className="rounded-md border border-emerald-600/40 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-900"
                       >
-                        WhatsApp 催款
+                        通知學生
                       </button>
-                    ) : null}
                     <button
                       type="button"
                       onClick={() => {

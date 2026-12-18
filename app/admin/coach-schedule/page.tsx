@@ -61,6 +61,8 @@ export default function AdminCoachSchedulePage() {
   const [categoryIds, setCategoryIds] = useState<number[]>([]);
   const [branch, setBranch] = useState("");
   const [kind, setKind] = useState("all");
+  /** [F008][S007] Keep shared filters collapsed until explicitly requested. */
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     const session = getAuthSession();
@@ -228,7 +230,10 @@ export default function AdminCoachSchedulePage() {
           </div>
         </dl>
 
-        <section className="rounded-xl border border-ink/10 bg-surface p-3 shadow-sm sm:p-4">
+        <button type="button" aria-expanded={filtersOpen} aria-controls="schedule-filters" onClick={() => setFiltersOpen(!filtersOpen)} className="min-h-11 rounded-lg border border-ink/15 bg-surface px-4 py-2 text-sm font-semibold">
+          {filtersOpen ? "收起篩選" : "篩選"}
+        </button>
+        <section id="schedule-filters" hidden={!filtersOpen} className="rounded-xl border border-ink/10 bg-surface p-3 shadow-sm sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink/45">揀教練（可多選）· 一教練一色</p>
             <p className="text-xs text-ink/45">

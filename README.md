@@ -1,5 +1,14 @@
 # Zomate Fitness Frontend
 
+`[F005][S003]` Coach student details offer a manual “通知學生” WhatsApp link for the selected package's next booked lesson in Hong Kong time: `Hello, 提提你 DD/MM/YYYY HH:mm Zomate Fitness 見😁`. The coach reviews and sends; no message template or automatic dispatch is used.
+教練學生詳情「通知學生」以所選 package 下一堂實際預約日期／時間開啟 WhatsApp 預填訊息，由教練核對再發送，不使用 message template；沒有未來預約則提示先排程。
+
+`[F006][S002]` Master navigation groups coach profiles under Coaches and uses bold group labels; the mobile schedule shortcut opens student lessons and coach scheduling.
+Master 選單將教練資料歸入「教練」，群組標題加粗；手機排程捷徑開啟學生課堂與教練排程。
+
+`[F004][S001][S002]` Dashboard omits duplicate shortcut/course/QR panels; payment filters and file tools expand on demand. `[F008][S007]` Schedule filters expand on demand; private times remain on the calendar without a duplicate coach-profile list.
+總覽移除高頻捷徑、Course Management、QR 功能中心；付款及排程篩選按鈕展開。教練私人時段只於月曆顯示，教練資料頁不再重複列出。
+
 `[F008][S007]` Staff month cells preview the first three chronological events and
 show the daily total. Date / view-all opens the complete filtered daily agenda;
 day and agenda views display the selected day's event count.
