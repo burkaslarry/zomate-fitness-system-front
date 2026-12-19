@@ -1,5 +1,11 @@
 # Zomate Fitness Frontend
 
+`[F004][S002]` Payments → Export opens an accessible Excel/ZIP chooser with spinner, duplicate-submit protection and retryable errors; all current filters are retained. 付款匯出彈窗可選 Excel／付款證明 ZIP，包含轉圈、防重複及重試，沿用目前篩選。
+
+`[F006][S002]` Navigation uses Overview, Members, Scheduling, Payments, Coaches and Settings without changing routes or permissions. 選單分總覽、會員、課堂與排程、收費、教練、設定；原網址及權限不變。
+
+`[F005][S003]` New pending-payment bot alerts remain pending Fung's wording, recipient and Meta template approval; this UI release does not activate or send them. 新待確認付款 bot 通知須待 Fung 確認文案、收件人及 Meta template；本次不啟用或發送。
+
 `[F008][S005]` Coach dashboard: monthly check-ins occupy the fourth summary tile; student totals appear on the Students tab and remain independent of filters. Only the dashboard pending-schedule shortcut is hidden; booking/cancellation is unchanged. 教練儀表板右下摘要格顯示本月簽到，學生總數搬至學生頁面且不受篩選影響；只移除儀表板待排程顯示，不改排堂／取消流程。
 
 `[F008][S005]` Quick start: the coach dashboard adds only the current month's check-in count, using the same coach-scoped ledger summary as Review. Unavailable totals show a dash; full records and package progress remain in Review.

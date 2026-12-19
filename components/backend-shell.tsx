@@ -24,25 +24,30 @@ const MENU_SECTIONS: { label?: string; frameClass: string; items: NavItem[] }[] 
   {
     label: "總覽", frameClass: "px-1 py-2",
     items: [
-      { href: "/admin", label: "營運總覽" },
-      { href: "/register", label: "+ 新會員" },
-      { href: "/regCourse", label: "+ 報 Course / 收費" }
+      { href: "/admin", label: "營運總覽" }
     ]
   },
   {
-    label: "會員與收費", frameClass: "px-1 py-2",
+    label: "會員", frameClass: "px-1 py-2",
     items: [
       { href: "/admin/students", label: "學生名單" },
-      { href: "/admin/payments", label: "付款紀錄" },
-      { href: "/admin/installments", label: "分期付款學生" }
+      { href: "/register", label: "+ 新會員" }
     ]
   },
   {
     label: "課堂與排程", frameClass: "px-1 py-2",
     items: [
-      { href: "/admin/branches", label: "分店/課堂類別管理" },
       { href: "/admin/coach-schedule", label: "學生課堂與教練排程" },
       { href: "/admin/attendance/qr-console", label: "QR 簽到中心" }
+    ]
+  },
+  {
+    // [F006][S002] Six shared groups preserve routes and existing access checks.
+    label: "收費", frameClass: "px-1 py-2",
+    items: [
+      { href: "/regCourse", label: "+ 報 Course / 收費" },
+      { href: "/admin/payments", label: "付款紀錄" },
+      { href: "/admin/installments", label: "分期付款學生" }
     ]
   },
   {
@@ -54,11 +59,11 @@ const MENU_SECTIONS: { label?: string; frameClass: string; items: NavItem[] }[] 
   },
   {
     label: "設定", frameClass: "px-1 py-2",
-    items: [{ href: "/admin/system-users", label: "系統帳號 · Access Rights" }]
-  },
-  {
-    frameClass: "px-1 py-2",
-    items: [{ href: "/admin/settings/whatsapp", label: "Whatsapp 設定" }]
+    items: [
+      { href: "/admin/branches", label: "分店/課堂類別管理" },
+      { href: "/admin/system-users", label: "系統帳號 · Access Rights" },
+      { href: "/admin/settings/whatsapp", label: "WhatsApp 設定" }
+    ]
   }
 ];
 

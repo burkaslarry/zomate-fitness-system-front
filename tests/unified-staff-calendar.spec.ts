@@ -46,6 +46,8 @@ test("legacy entries share month/day/agenda filters and coach events", async ({ 
   await expect(calendar.getByLabel("行程清單")).toContainText("Student 4");
   await expect(calendar).toContainText("其他事項 QA");
   await expect(calendar).not.toContainText("舊 Package 名稱");
+  // [F008][S007] Shared filters are intentionally collapsed on initial load.
+  await page.getByRole("button", { name: "篩選", exact: true }).click();
   await page.getByRole("button", { name: "新1:1", exact: true }).click();
   await calendar.getByRole("button", { name: "排程", exact: true }).click();
   await expect(calendar).toContainText("Student 1");

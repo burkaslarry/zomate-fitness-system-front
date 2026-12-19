@@ -36,6 +36,12 @@ export default function AdminPaymentsPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [receiptUploadBusyId, setReceiptUploadBusyId] = useState<string | null>(null);
   const [ioStatus, setIoStatus] = useState("");
+  /** [F004][S002] Native modal traps focus; synchronous guard prevents duplicate downloads. */
+  const exportDialog = useRef<HTMLDialogElement | null>(null);
+  const exportLock = useRef(false);
+  const [exportFormat, setExportFormat] = useState<"xlsx" | "zip">("xlsx");
+  const [exportBusy, setExportBusy] = useState(false);
+  const [exportError, setExportError] = useState("");
   const importRef = useRef<HTMLInputElement | null>(null);
   const loadSequence = useRef(0);
 
@@ -103,30 +109,22 @@ export default function AdminPaymentsPage() {
     return qs ? `?${qs}` : "";
   }
 
-  /** [F004][S002] Only Excel or Excel plus uploaded payment proofs are offered. */
-  async function onExportExcel() {
-    setIoStatus("匯出 Excel…");
+  /** [F004][S002] Export every matching record with current filters; failures remain retryable. */
+  async function onExport() {
+    if (exportLock.current) return;
+    exportLock.current = true;
+    setExportBusy(true);
+    setExportError("");
+    setIoStatus("");
     try {
-      await downloadBlobFile(`/api/admin/payment-records/export.xlsx${exportQuery()}`, "payment-records.xlsx");
-      setIoStatus("已匯出付款紀錄 Excel。");
+      await downloadBlobFile(`/api/admin/payment-records/export.${exportFormat}${exportQuery()}`, exportFormat === "zip" ? "payment-records-export.zip" : "payment-records.xlsx");
+      setIoStatus("檔案已準備，已開始下載。");
+      exportDialog.current?.close();
     } catch (e) {
-      alertApiError(e);
-      setIoStatus("");
-    }
-  }
-
-  async function onExportZip() {
-    setIoStatus("匯出 Excel＋付款證明（ZIP）…");
-    try {
-      await downloadBlobFile(
-        `/api/admin/payment-records/export.zip${exportQuery()}`,
-        "payment-records-export.zip"
-      );
-      setIoStatus("已匯出 ZIP：Excel＋相關已上傳付款證明文件。");
-      console.log("[F004][S002] Success: payment records ZIP exported");
-    } catch (e) {
-      alertApiError(e);
-      setIoStatus("");
+      setExportError(e instanceof Error ? e.message : "匯出失敗，請重試。");
+    } finally {
+      exportLock.current = false;
+      setExportBusy(false);
     }
   }
 
@@ -233,17 +231,10 @@ export default function AdminPaymentsPage() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => void onExportExcel()}
+            onClick={() => { setExportError(""); exportDialog.current?.showModal(); }}
             className="rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm font-medium text-ink hover:border-primary/40"
           >
-            Excel
-          </button>
-          <button
-            type="button"
-            onClick={() => void onExportZip()}
-            className="rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm font-medium text-ink hover:border-primary/40"
-          >
-            Excel＋付款證明（ZIP）
+            匯出
           </button>
           <label className="cursor-pointer rounded-lg border border-ink/15 bg-canvas px-3 py-2 text-sm font-medium text-ink hover:border-primary/40">
             匯入 CSV／Excel／ZIP
@@ -256,8 +247,22 @@ export default function AdminPaymentsPage() {
             />
           </label>
         </div>
-        {ioStatus ? <p className="text-sm text-ink/60">{ioStatus}</p> : null}
+        {ioStatus ? <p role="status" className="text-sm text-ink/60">{ioStatus}</p> : null}
         </div>
+
+        {/* [F004][S002] Keep this modal open during export; Escape cannot bypass the busy guard. */}
+        <dialog ref={exportDialog} aria-labelledby="payment-export-title" onCancel={event => { if (exportLock.current) event.preventDefault(); }} className="m-auto w-[min(92vw,28rem)] rounded-xl border border-ink/15 bg-surface p-5 text-ink backdrop:bg-black/40">
+          <h2 id="payment-export-title" className="text-xl font-semibold">匯出付款紀錄</h2>
+          <p className="mt-2 text-sm text-ink/65">匯出全部符合目前篩選及排序的紀錄，不限本頁。Excel 支援中文，電話保留文字格式。</p>
+          <fieldset disabled={exportBusy} className="my-4 space-y-3">
+            <legend className="sr-only">匯出格式</legend>
+            <label className="flex min-h-11 items-center gap-3"><input type="radio" name="export-format" checked={exportFormat === "xlsx"} onChange={() => setExportFormat("xlsx")} />Excel（付款總表 .xlsx）</label>
+            <label className="flex min-h-11 items-center gap-3"><input type="radio" name="export-format" checked={exportFormat === "zip"} onChange={() => setExportFormat("zip")} />Excel＋付款證明文件夾（ZIP）</label>
+          </fieldset>
+          {exportBusy && <p role="status" className="my-3 flex items-center gap-2"><span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-ink/20 border-t-ink" />匯出中，請稍候…</p>}
+          {exportError && <p role="alert" className="my-3 break-words text-sm text-red-700">{exportError}</p>}
+          <div className="flex justify-end gap-3"><button type="button" disabled={exportBusy} onClick={() => exportDialog.current?.close()} className="min-h-11 rounded-lg border border-ink/15 px-4 disabled:opacity-50">取消</button><button type="button" disabled={exportBusy} onClick={() => void onExport()} className="min-h-11 rounded-lg bg-primary px-4 font-semibold text-black disabled:opacity-50">{exportBusy ? "匯出中…" : "開始匯出"}</button></div>
+        </dialog>
 
         {loading ? <p className="text-sm text-ink/55">載入中…</p> : null}
         {deletingId ? <p className="text-sm text-ink/55">刪除中…</p> : null}

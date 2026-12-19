@@ -62,6 +62,8 @@ function AdminPaymentSummary({ data }: { data?: PaymentSummary }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="payment-summary-title" className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink">收款總覽</h2>
+          {/* [F004][S001] Show the backend's Hong Kong reporting date, never the device's local date. */}
+          {data && <p className="mt-1 text-xs tabular-nums text-ink/60">{data.date} · {data.month}</p>}
           <p className="mt-1 text-[13px] leading-5 text-ink/70">按 Admin 確認收款日期及香港時間計算；待確認金額包含所有日期。</p>
         </div>
         <Link href="/admin/payments" className="rounded-lg border border-emerald-300/60 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-ink hover:bg-emerald-100">付款紀錄 →</Link>
