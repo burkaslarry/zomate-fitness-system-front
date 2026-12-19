@@ -1,5 +1,7 @@
 # Zomate Fitness Frontend
 
+`[F008][S005]` Coach dashboard: monthly check-ins occupy the fourth summary tile; student totals appear on the Students tab and remain independent of filters. Only the dashboard pending-schedule shortcut is hidden; booking/cancellation is unchanged. 教練儀表板右下摘要格顯示本月簽到，學生總數搬至學生頁面且不受篩選影響；只移除儀表板待排程顯示，不改排堂／取消流程。
+
 `[F008][S005]` Quick start: the coach dashboard adds only the current month's check-in count, using the same coach-scoped ledger summary as Review. Unavailable totals show a dash; full records and package progress remain in Review.
 快速開始：教練儀表版只新增「本月簽到」數字，沿用「回顧」本人出勤摘要；未能載入顯示破折號，完整記錄及 Package 進度保留於「回顧」。
 

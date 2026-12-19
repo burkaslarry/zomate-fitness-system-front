@@ -1644,6 +1644,8 @@ export default function CoachDashboardPage() {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="text-xl font-semibold text-ink">我的學生</h2>
+            {/* [F008][S005] Count the full assigned roster, independently of search and package filters. */}
+            <p aria-label="我的學生總數" className="mt-2 text-sm text-ink/65">總共 <strong className="text-xl tabular-nums text-ink">{students.length}</strong> 位學生</p>
             <p className="mt-1 text-xs text-ink/55">查閱上堂記錄、代排時段，或替學員報 Course。</p>
           </div>
           <Link href="/coach-portal?tab=payments" className="min-h-11 rounded-lg border border-ink/15 px-3 py-3 text-sm font-semibold">付款紀錄／收據</Link>
@@ -2127,7 +2129,7 @@ export default function CoachDashboardPage() {
           <p className="mb-3 rounded-lg border border-ink/10 bg-surface px-3 py-2 text-xs text-ink/70">{status}</p>
         ) : null}
 
-        {tab === "dashboard" ? <CoachOverview coachId={coach.id} coachName={coach.full_name} students={students} pendingCount={pending.length} /> : null}
+        {tab === "dashboard" ? <CoachOverview coachId={coach.id} coachName={coach.full_name} students={students} /> : null}
         {tab === "schedule" ? schedulePanel : null}
         {tab === "students" ? studentsPanel : null}
         {tab === "payments" ? (
