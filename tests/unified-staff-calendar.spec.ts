@@ -31,7 +31,7 @@ test("legacy entries share month/day/agenda filters and coach events", async ({ 
     if (path === "/api/auth/me") return route.fulfill({ json: { role: "ADMIN", username: "qa" } });
     if (path === "/api/admin/coaches") return route.fulfill({ json: [{ id: 7, full_name: "QA Coach" }] });
     if (path.includes("course-categories")) return route.fulfill({ json: [{ id: 1, name: "新1:1" }, { id: 2, name: "Yoga 1:1" }] });
-    if (path === "/api/coach/sessions") return route.fulfill({ json: [1, 2, 3, 4].map(id => ({ enrollment_id: id, student_id: id, student_name: `Student ${id}`, coach_id: 7, coach_name: "QA Coach", category_id: id === 1 ? 1 : 2, category_name: "舊分類", course_title: "舊 Package 名稱", session_date: "2026-12-18", start_time: `${id + 9}:00`, end_time: `${id + 10}:00`, branch_name: "QA", attendance_status: "未簽到", coach_time_confirmed: true })) });
+    if (path === "/api/coach/sessions") return route.fulfill({ json: [1, 2, 3, 4].map(id => ({ enrollment_id: id, student_id: id, student_name: `Student ${id}`, coach_id: id === 4 ? 8 : 7, coach_name: id === 4 ? "Other Coach" : "QA Coach", category_id: id === 1 ? 1 : 2, category_name: "舊分類", course_title: "舊 Package 名稱", session_date: "2026-12-18", start_time: `${id + 9}:00`, end_time: `${id + 10}:00`, branch_name: "QA", attendance_status: "未簽到", coach_time_confirmed: true })) });
     if (path === "/api/coach/personal-blocks") return route.fulfill({ json: [{ id: 3, coach_id: 7, title: "其他事項 QA", kind: "personal", start_at: "2026-12-18T14:00:00", end_at: "2026-12-18T15:00:00" }] });
     return route.fulfill({ json: [] });
   });
@@ -46,6 +46,22 @@ test("legacy entries share month/day/agenda filters and coach events", async ({ 
   await expect(calendar.getByLabel("行程清單")).toContainText("Student 4");
   await expect(calendar).toContainText("其他事項 QA");
   await expect(calendar).not.toContainText("舊 Package 名稱");
+  // [F008][S007] Mobile coach multi-select works while advanced filters stay collapsed.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const coaches = page.getByRole("region", { name: "教練篩選", exact: true });
+  const filterToggle = page.getByRole("button", { name: "篩選", exact: true });
+  await expect(filterToggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByLabel("分店篩選")).toBeHidden();
+  await coaches.getByRole("button", { name: "Other Coach", exact: true }).click();
+  await expect(coaches.getByRole("button", { name: "Other Coach", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(calendar).toContainText("Student 4");
+  await expect(calendar).not.toContainText("Student 1");
+  await coaches.getByRole("button", { name: "QA Coach", exact: true }).click();
+  await expect(calendar).toContainText("Student 1");
+  await expect(calendar).toContainText("Student 4");
+  await coaches.getByRole("button", { name: "全部教練", exact: true }).click();
+  await expect(coaches.getByRole("button", { name: "全部教練", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(filterToggle).toHaveAttribute("aria-expanded", "false");
   // [F008][S007] Shared filters are intentionally collapsed on initial load.
   await page.getByRole("button", { name: "篩選", exact: true }).click();
   await page.getByRole("button", { name: "新1:1", exact: true }).click();

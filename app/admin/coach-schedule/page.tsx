@@ -230,12 +230,14 @@ export default function AdminCoachSchedulePage() {
           </div>
         </dl>
 
-        <button type="button" aria-expanded={filtersOpen} aria-controls="schedule-filters" onClick={() => setFiltersOpen(!filtersOpen)} className="min-h-11 rounded-lg border border-ink/15 bg-surface px-4 py-2 text-sm font-semibold">
+        {/* [F008][S007] Coach selection stays visible beside the collapsed advanced filters. */}
+        <div className="flex items-start gap-3">
+        <button type="button" aria-expanded={filtersOpen} aria-controls="schedule-filters" onClick={() => setFiltersOpen(!filtersOpen)} className="min-h-11 shrink-0 rounded-lg border border-ink/15 bg-surface px-4 py-2 text-sm font-semibold">
           {filtersOpen ? "收起篩選" : "篩選"}
         </button>
-        <section id="schedule-filters" hidden={!filtersOpen} className="rounded-xl border border-ink/10 bg-surface p-3 shadow-sm sm:p-4">
+        <section aria-label="教練篩選" className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink/45">揀教練（可多選）· 一教練一色</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink/45">揀教練（可多選）</p>
             <p className="text-xs text-ink/45">
               {loading ? "載入中…" : `${monthLabel(month)} · ${visibleSessions.length} 堂`}
             </p>
@@ -243,8 +245,9 @@ export default function AdminCoachSchedulePage() {
           <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
+              aria-pressed={selectedCoaches.size === 0}
               onClick={() => setSelectedCoaches(new Set())}
-              className={`rounded-full border px-2.5 py-1 text-xs transition ${
+              className={`min-h-11 rounded-full border px-3 py-2 text-xs transition ${
                 selectedCoaches.size === 0
                   ? "border-ink/40 bg-ink/90 font-semibold text-white"
                   : "border-ink/15 bg-canvas text-ink/70"
@@ -257,9 +260,10 @@ export default function AdminCoachSchedulePage() {
               return (
                 <button
                   key={name}
-                  type="button"
+                   type="button"
+                   aria-pressed={active}
                   onClick={() => toggleCoach(name)}
-                  className={`rounded-full border px-2.5 py-1 text-xs transition ${coachFilterChipClass(coachId, name, active)}`}
+                   className={`min-h-11 rounded-full border px-3 py-2 text-xs transition ${coachFilterChipClass(coachId, name, active)}`}
                   title={`${name} · 課堂同色顯示`}
                 >
                   {name}
@@ -267,6 +271,9 @@ export default function AdminCoachSchedulePage() {
               );
             })}
           </div>
+        </section>
+        </div>
+        <section id="schedule-filters" hidden={!filtersOpen} className="rounded-xl border border-ink/10 bg-surface p-3 shadow-sm sm:p-4">
           <div className="mt-4 flex flex-wrap gap-3">
             <label className="text-sm">日期<input aria-label="排程日期" type="date" value={selectedDay} onChange={e => { if (e.target.value) setSelectedDay(e.target.value); }} className="ml-2 min-h-11 rounded-md border border-ink/15 px-2" /></label>
             <label className="text-sm">分店<select aria-label="分店篩選" value={branch} onChange={e => setBranch(e.target.value)} className="ml-2 min-h-11 rounded-md border border-ink/15 px-2"><option value="">全部分店</option>{branches.map(name => <option key={name}>{name}</option>)}</select></label>

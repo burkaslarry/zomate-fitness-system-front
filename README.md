@@ -1,5 +1,7 @@
 # Zomate Fitness Frontend
 
+`[F008][S007]` Quick start: coach multi-select stays visible beside the schedule Filter button on mobile and desktop; date, branch, event and category filters remain collapsible. All calendar views and totals share the selection. 快速開始：排程「篩選」旁常駐教練多選，手機及桌面毋須展開即可揀教練；日期、分店、事項及類別仍可收起，月／日／排程及統計沿用同一選擇。
+
 `[F004][S002]` Payments → Export opens an accessible Excel/ZIP chooser with spinner, duplicate-submit protection and retryable errors; all current filters are retained. 付款匯出彈窗可選 Excel／付款證明 ZIP，包含轉圈、防重複及重試，沿用目前篩選。
 
 `[F006][S002]` Navigation uses Overview, Members, Scheduling, Payments, Coaches and Settings without changing routes or permissions. 選單分總覽、會員、課堂與排程、收費、教練、設定；原網址及權限不變。
