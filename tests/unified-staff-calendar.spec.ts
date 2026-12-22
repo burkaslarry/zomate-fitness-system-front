@@ -29,7 +29,7 @@ test("legacy entries share month/day/agenda filters and coach events", async ({ 
   await page.route("**/api/**", route => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/auth/me") return route.fulfill({ json: { role: "ADMIN", username: "qa" } });
-    if (path === "/api/admin/coaches") return route.fulfill({ json: [{ id: 7, full_name: "QA Coach" }] });
+    if (path === "/api/admin/coaches") return route.fulfill({ json: [{ id: 7, full_name: "QA Coach" }, { id: 8, full_name: "Other Coach" }, { id: 9, full_name: "No Lessons Coach" }] });
     if (path.includes("course-categories")) return route.fulfill({ json: [{ id: 1, name: "新1:1" }, { id: 2, name: "Yoga 1:1" }] });
     if (path === "/api/coach/sessions") return route.fulfill({ json: [1, 2, 3, 4].map(id => ({ enrollment_id: id, student_id: id, student_name: `Student ${id}`, coach_id: id === 4 ? 8 : 7, coach_name: id === 4 ? "Other Coach" : "QA Coach", category_id: id === 1 ? 1 : 2, category_name: "舊分類", course_title: "舊 Package 名稱", session_date: "2026-12-18", start_time: `${id + 9}:00`, end_time: `${id + 10}:00`, branch_name: "QA", attendance_status: "未簽到", coach_time_confirmed: true })) });
     if (path === "/api/coach/personal-blocks") return route.fulfill({ json: [{ id: 3, coach_id: 7, title: "其他事項 QA", kind: "personal", start_at: "2026-12-18T14:00:00", end_at: "2026-12-18T15:00:00" }] });
@@ -50,10 +50,21 @@ test("legacy entries share month/day/agenda filters and coach events", async ({ 
   await page.setViewportSize({ width: 390, height: 844 });
   const coaches = page.getByRole("region", { name: "教練篩選", exact: true });
   const filterToggle = page.getByRole("button", { name: "篩選", exact: true });
+  // [F008][S007] Default all-selection glows; idle roster chips stay thin, including empty schedules.
+  const allCoaches = coaches.getByRole("button", { name: "全部教練", exact: true });
+  const otherCoach = coaches.getByRole("button", { name: "Other Coach", exact: true });
+  await expect(allCoaches).toHaveAttribute("aria-pressed", "true");
+  await expect(allCoaches).toHaveClass(/ring-2/);
+  await expect(otherCoach).toHaveAttribute("aria-pressed", "false");
+  await expect(otherCoach).not.toHaveClass(/ring-2/);
+  await expect(coaches.getByRole("button", { name: "No Lessons Coach", exact: true })).toBeVisible();
   await expect(filterToggle).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByLabel("分店篩選")).toBeHidden();
   await coaches.getByRole("button", { name: "Other Coach", exact: true }).click();
   await expect(coaches.getByRole("button", { name: "Other Coach", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(otherCoach).toHaveClass(/ring-2/);
+  await expect(otherCoach).toHaveClass(/shadow-\[/);
+  await expect(allCoaches).not.toHaveClass(/ring-2/);
   await expect(calendar).toContainText("Student 4");
   await expect(calendar).not.toContainText("Student 1");
   await coaches.getByRole("button", { name: "QA Coach", exact: true }).click();

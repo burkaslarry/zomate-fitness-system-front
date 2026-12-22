@@ -55,6 +55,7 @@ export default function AdminCoachSchedulePage() {
   const [mode, setMode] = useState<CalendarMode>("month");
   const [selectedDay, setSelectedDay] = useState(todayKey);
   const [sessions, setSessions] = useState<CoachSessionRow[]>([]);
+  const [coachOptions, setCoachOptions] = useState<{ id: number; full_name: string }[]>([]);
   const [selectedCoaches, setSelectedCoaches] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("");
@@ -89,6 +90,7 @@ export default function AdminCoachSchedulePage() {
         api.publicCourseCategories()
       ]) as [CoachSessionRow[], (PersonalBlockDto & { coach_id: number })[], { id: number; full_name: string }[], { id: number; name: string }[]];
       const names = new Map(categories.map(c => [c.id, c.name]));
+      setCoachOptions(coaches);
       const lessons = rows.map(row => ({
         ...row,
         category_name: names.get(row.category_id ?? -1) ?? row.category_name,
@@ -117,6 +119,11 @@ export default function AdminCoachSchedulePage() {
   // [F008][S007] One chip per coach; no selection = all coaches. Colour key prefers coach_id.
   const coachChips = useMemo(() => {
     const map = new Map<string, { name: string; coachId: number | null }>();
+    // [F008][S007] Show the roster by default, including coaches without sessions this month.
+    for (const coach of coachOptions) {
+      const name = coach.full_name.trim();
+      map.set(name, { name, coachId: coach.id });
+    }
     for (const s of sessions) {
       const name = (s.coach_name || "未指派教練").trim();
       const existing = map.get(name);
@@ -128,7 +135,7 @@ export default function AdminCoachSchedulePage() {
       if (existing.coachId == null && id != null) existing.coachId = id;
     }
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
-  }, [sessions]);
+  }, [sessions, coachOptions]);
 
   // [F008][S007] All views share filters; events without branch/category remain visible under those filters.
   const branches = Array.from(new Set(sessions.map(s => s.branch_name).filter(Boolean))).sort();
@@ -247,9 +254,9 @@ export default function AdminCoachSchedulePage() {
               type="button"
               aria-pressed={selectedCoaches.size === 0}
               onClick={() => setSelectedCoaches(new Set())}
-              className={`min-h-11 rounded-full border px-3 py-2 text-xs transition ${
+              className={`min-h-11 rounded-full border px-3 py-2 text-xs transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink ${
                 selectedCoaches.size === 0
-                  ? "border-ink/40 bg-ink/90 font-semibold text-white"
+                  ? "border-ink bg-ink/90 font-semibold text-white ring-2 ring-ink shadow-[0_0_12px_rgba(120,90,75,0.65)]"
                   : "border-ink/15 bg-canvas text-ink/70"
               }`}
             >
@@ -263,8 +270,8 @@ export default function AdminCoachSchedulePage() {
                    type="button"
                    aria-pressed={active}
                   onClick={() => toggleCoach(name)}
-                   className={`min-h-11 rounded-full border px-3 py-2 text-xs transition ${coachFilterChipClass(coachId, name, active)}`}
-                  title={`${name} · 課堂同色顯示`}
+                    className={`min-h-11 rounded-full border px-3 py-2 text-xs transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink ${coachFilterChipClass(coachId, name, false)} ${active ? "font-semibold ring-2 ring-current shadow-[0_0_12px_currentColor]" : ""}`}
+                   title={`${name}${active ? " · 已選取" : " · 未選取"}`}
                 >
                   {name}
                 </button>
