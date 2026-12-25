@@ -1,5 +1,8 @@
 # Zomate Fitness Frontend
 
+`[F002][S003]` Reg Course treats every course category containing `1:2` as a paired course and restores the required second-student lookup field. Variants using `1-2`, `1對2` or `一對二` are also recognised.
+報 Course 只要課堂種類包含 `1:2` 就會顯示必填第二位學生查找欄位；`1-2`、`1對2` 及「一對二」變體亦會識別。
+
 `[F008][S007]` Coach filters show the full fetched roster by default, with All coaches selected. Unselected chips have a thin border; selected chips add a thick outline and static neon glow, with accessible pressed states. 教練篩選預設顯示完整已載入名單並選取「全部教練」；未選用幼框，已選加粗外框及靜態霓虹光暈，支援輔助工具讀取選取狀態。
 
 `[F008][S007]` Quick start: coach multi-select stays visible beside the schedule Filter button on mobile and desktop; date, branch, event and category filters remain collapsible. All calendar views and totals share the selection. 快速開始：排程「篩選」旁常駐教練多選，手機及桌面毋須展開即可揀教練；日期、分店、事項及類別仍可收起，月／日／排程及統計沿用同一選擇。

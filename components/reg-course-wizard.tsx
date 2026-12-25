@@ -111,11 +111,10 @@ function buildAutoCoursePayload(opts: {
 
 const NEW_STUDENT_CATEGORY_PREFIX = "新學生";
 
-/** [F002][S003] Strict whitelist — only 一對二課種；yoga／pilates／一對一等不變。 */
-const DUO_CATEGORY_EXACT = new Set(["新學生一對二", "續會學生一對二", "自帶學生一對二"]);
-
+/** [F002][S003] Any course kind containing 1:2 is a paired course; unrelated 1:1 kinds stay single-student. */
 function isDuoCategoryName(name: string | undefined | null): boolean {
-  return DUO_CATEGORY_EXACT.has((name || "").trim());
+  const normalized = (name || "").trim().toLowerCase().replace(/\s+/g, "");
+  return normalized.includes("1:2") || normalized.includes("1-2") || normalized.includes("1對2") || normalized.includes("一對二");
 }
 
 type PurchaseSummary = {
