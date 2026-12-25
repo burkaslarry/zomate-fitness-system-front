@@ -1,7 +1,7 @@
 # Zomate Fitness Frontend
 
-`[F002][S003]` Reg Course treats every course category containing `1:2` as a paired course and restores the required second-student lookup field. Variants using `1-2`, `1對2` or `一對二` are also recognised.
-報 Course 只要課堂種類包含 `1:2` 就會顯示必填第二位學生查找欄位；`1-2`、`1對2` 及「一對二」變體亦會識別。
+`[F002][S003][F011][S001]` Quick start: enter a category name containing `1:2` or 一對二 in Settings → Branches / Course categories. The API automatically saves its paired ratio. Staff/coach Reg Course and admin enrollment read that saved configuration and require the second registered student's phone/profile. Deploy the backend first.
+快速開始：設定 → 分店／課堂種類，輸入含 `1:2` 或「一對二」名稱，後端自動保存雙人比例，毋須另選比例。職員／教練報 Course 及管理員報名讀取已存設定，要求第二位已登記學生電話及資料；先部署後端。
 
 `[F008][S007]` Coach filters show the full fetched roster by default, with All coaches selected. Unselected chips have a thin border; selected chips add a thick outline and static neon glow, with accessible pressed states. 教練篩選預設顯示完整已載入名單並選取「全部教練」；未選用幼框，已選加粗外框及靜態霓虹光暈，支援輔助工具讀取選取狀態。
 

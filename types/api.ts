@@ -103,6 +103,7 @@ export type PackageDto = {
 export type CourseCategoryDto = {
   id: number;
   name: string;
+  course_ratio?: "1:1" | "1:2" | null;
   deleted_at?: string | null;
   is_deleted?: boolean;
   is_active?: boolean;

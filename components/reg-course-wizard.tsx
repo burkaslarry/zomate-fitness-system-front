@@ -111,12 +111,6 @@ function buildAutoCoursePayload(opts: {
 
 const NEW_STUDENT_CATEGORY_PREFIX = "新學生";
 
-/** [F002][S003] Any course kind containing 1:2 is a paired course; unrelated 1:1 kinds stay single-student. */
-function isDuoCategoryName(name: string | undefined | null): boolean {
-  const normalized = (name || "").trim().toLowerCase().replace(/\s+/g, "");
-  return normalized.includes("1:2") || normalized.includes("1-2") || normalized.includes("1對2") || normalized.includes("一對二");
-}
-
 type PurchaseSummary = {
   studentId: number;
   studentName: string;
@@ -268,6 +262,7 @@ export default function RegCourseWizard({
       lockedOnboardingCategoryName
     ) {
       list.unshift({
+        ...categories.find((kind) => kind.id === lockedOnboardingCategoryId),
         id: lockedOnboardingCategoryId,
         name: lockedOnboardingCategoryName,
         is_active: true
@@ -296,13 +291,9 @@ export default function RegCourseWizard({
     setPurchaseSummary(null);
   }
 
-  const selectedCategoryName = useMemo(() => {
-    if (lockedOnboardingCategoryName) return lockedOnboardingCategoryName;
-    const cat = filteredCategories.find((c) => c.id === categoryId);
-    return cat?.name ?? "";
-  }, [categoryId, filteredCategories, lockedOnboardingCategoryName]);
-
-  const duoCategorySelected = isDuoCategoryName(selectedCategoryName);
+  // [F002][S003] The API configuration alone controls companion lookup and validation.
+  const selectedCategory = categories.find((kind) => kind.id === categoryId);
+  const duoCategorySelected = selectedCategory?.course_ratio === "1:2";
 
   const primaryPhoneLocal = useMemo(
     () => (member ? displayHongKongPhone(member.phone) : ""),
@@ -432,8 +423,17 @@ export default function RegCourseWizard({
       setCategories([]);
       return;
     }
-    void api.publicCourseCategories(cid).then((rows) => {
+    // [F002][S003] Resolve a locked onboarding category even outside the coach's current skills.
+    let cancelled = false;
+    void api.publicCourseCategories(cid).then(async (rows) => {
       const list = Array.isArray(rows) ? (rows as CourseCategoryDto[]) : [];
+      const onboardId = member?.onboarding_course_category_id;
+      if (onboardId && !list.some((kind) => kind.id === onboardId)) {
+        const all = await api.publicCourseCategories();
+        const locked = (Array.isArray(all) ? (all as CourseCategoryDto[]) : []).find((kind) => kind.id === onboardId);
+        if (locked) list.unshift(locked);
+      }
+      if (cancelled) return;
       setCategories(list);
       setCategoryId((prev) => {
         // Prefer register-chosen category; never overwrite a locked onboarding pick.
@@ -442,7 +442,10 @@ export default function RegCourseWizard({
         if (prev && list.some((c) => c.id === prev)) return prev;
         return list[0]?.id ?? "";
       });
+    }).catch((error) => {
+      if (!cancelled) alertApiError(error);
     });
+    return () => { cancelled = true; };
   }, [coachId, lockedCoachId, member?.onboarding_course_category_id]);
 
   function goCoachNext() {
@@ -471,7 +474,7 @@ export default function RegCourseWizard({
       alertApiError(new Error("請輸入堂數（1–999）"));
       return;
     }
-    if (isDuoCategoryName(selectedCategoryName)) {
+    if (duoCategorySelected) {
       if (partnerPhoneLocal.length !== 8) {
         alertApiError(new Error("一對二 package 必須填寫同伴香港手機（8 位數字）。"));
         return;
@@ -489,6 +492,11 @@ export default function RegCourseWizard({
     if (!member || !coachId || !categoryId) return;
     const selectedKind = filteredCategories.find((k) => k.id === categoryId);
     if (!selectedKind) return;
+    // [F002][S003] Never silently treat missing category configuration as a single-student course.
+    if (!selectedKind.course_ratio) {
+      alertApiError(new Error("課堂比例未設定，請聯絡管理員。"));
+      return;
+    }
     if (!isValidRenewalAmount(amount)) {
       alertApiError(new Error("請輸入有效應付總金額"));
       return;
@@ -524,7 +532,7 @@ export default function RegCourseWizard({
       alertApiError(new Error("請選擇上課分店"));
       return;
     }
-    if (isDuoCategoryName(selectedKind.name)) {
+    if (selectedKind.course_ratio === "1:2") {
       if (partnerPhoneLocal.length !== 8 || !partnerProfile) {
         alertApiError(new Error(partnerLookupHint || "一對二必須填寫有效同伴電話。"));
         return;
@@ -575,7 +583,7 @@ export default function RegCourseWizard({
           : undefined,
         remarks,
         courseCategoryId: Number(categoryId),
-        partnerPhone: isDuoCategoryName(selectedKind.name) ? partnerPhoneLocal : undefined
+        partnerPhone: selectedKind.course_ratio === "1:2" ? partnerPhoneLocal : undefined
       });
       // [F002][S001] Send once after the new course/PIN and its checkout are linked.
       Object.assign(coursePayload, {

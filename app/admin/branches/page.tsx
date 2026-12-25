@@ -132,6 +132,7 @@ export default function AdminBranchesPage() {
   async function onCreateCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
     const name = String(form.get("name") ?? "").trim();
     if (!name) {
       setStatus("請輸入 Course 種類名稱。");
@@ -140,8 +141,9 @@ export default function AdminBranchesPage() {
     setSaving(true);
     setStatus("");
     try {
+      // [F011][S001] Backend saves paired notation from the owner's category name.
       await api.createCourseCategory({ name });
-      event.currentTarget.reset();
+      formElement.reset();
       setStatus(`已新增：${name}`);
       reloadCategories();
     } catch (e) {
@@ -176,7 +178,7 @@ export default function AdminBranchesPage() {
       await api.patchCourseCategory(categoryEdit.id, { name: categoryEdit.name.trim() });
       setCategoryEdit(null);
       reloadCategories();
-      setStatus("課堂類別名稱已更新。");
+      setStatus("課堂類別名稱及比例已更新。");
     } catch (e) {
       alertApiError(e);
     } finally {
@@ -404,11 +406,11 @@ export default function AdminBranchesPage() {
                     <td className="px-4 py-3">
                       {categoryEdit?.id === row.id ? (
                         <form onSubmit={saveCategoryName} className="flex flex-wrap gap-2">
-                          <input aria-label="課堂類別名稱" required maxLength={120} value={categoryEdit.name} onChange={(e) => setCategoryEdit({ id: row.id, name: e.target.value })} className="min-w-40 rounded-lg border px-3 py-2" />
+                          <input aria-label="課堂類別名稱" required maxLength={120} value={categoryEdit.name} onChange={(e) => setCategoryEdit({ ...categoryEdit, name: e.target.value })} className="min-w-40 rounded-lg border px-3 py-2" />
                           <button type="submit" disabled={saving} className="rounded-lg border px-3 py-2">儲存</button>
                           <button type="button" onClick={() => setCategoryEdit(null)} className="rounded-lg border px-3 py-2">取消</button>
                         </form>
-                      ) : row.name}
+                      ) : <>{row.name}<span className="ml-2 text-xs text-ink/60">{row.course_ratio ?? "未設定比例"}</span></>}
                     </td>
                     <td className="px-4 py-3">
                       {row.is_deleted ? (

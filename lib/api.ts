@@ -907,7 +907,7 @@ export const api = {
     request(`/api/admin/course-categories/${categoryId}/hide`, { method: "POST" }),
   showCourseCategory: (categoryId: number) =>
     request(`/api/admin/course-categories/${categoryId}/show`, { method: "POST" }),
-  patchCourseCategory: (categoryId: number, payload: { is_active?: boolean; name?: string }) =>
+  patchCourseCategory: (categoryId: number, payload: { is_active?: boolean; name?: string; course_ratio?: "1:1" | "1:2" }) =>
     request(`/api/admin/course-categories/${categoryId}`, {
       method: "PATCH",
       body: JSON.stringify(payload)

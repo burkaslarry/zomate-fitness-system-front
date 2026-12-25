@@ -45,14 +45,7 @@ function medicalStatusLabel(status: string | undefined): string {
 
 const tabs = ["資料", "現有課程", "過往課程記錄", "付款紀錄", "活動紀錄"] as const;
 
-type CatRow = { id: number; name: string; is_deleted?: boolean };
-
-/** [F002][S003] Strict whitelist — only 一對二課種；yoga／pilates／一對一等不變。 */
-const DUO_CATEGORY_EXACT = new Set(["新學生一對二", "續會學生一對二", "自帶學生一對二"]);
-
-function isDuoCategoryName(name: string | undefined): boolean {
-  return DUO_CATEGORY_EXACT.has((name || "").trim());
-}
+type CatRow = { id: number; name: string; course_ratio?: "1:1" | "1:2" | null; is_deleted?: boolean };
 
 function adminStudentDetailHref(hkid: string | null | undefined): string | null {
   const id = (hkid || "").trim();
@@ -585,7 +578,7 @@ export default function AdminStudentDetailPage() {
       return;
     }
     const selectedCat = categories.find((c) => c.id === Number(catId));
-    const duoCategory = isDuoCategoryName(selectedCat?.name);
+    const duoCategory = selectedCat?.course_ratio === "1:2";
     const partnerPhone = partnerPhoneText.replace(/\D/g, "").slice(-8);
     if (duoCategory && partnerPhone.length !== 8) {
       alertApiError(new Error("一對二 package 必須填寫同伴香港手機（8 位數字）。"));
@@ -862,8 +855,8 @@ export default function AdminStudentDetailPage() {
   });
   const duoPartnerReadOnly = catEnr.some((row) => row.duo?.read_only === true);
   const duoPrimaryRows = visibleCategoryEnrollments.filter((row) => row.duo?.role === "primary");
-  const selectedCategoryName = categories.find((c) => c.id === catId)?.name;
-  const showPartnerPhoneField = isDuoCategoryName(selectedCategoryName);
+  // [F002][S003] Admin enrollment shares the explicit category configuration.
+  const showPartnerPhoneField = categories.find((c) => c.id === catId)?.course_ratio === "1:2";
   /** [F002][S003] Block save until companion B has a valid 8-digit HK mobile. */
   const partnerPhoneDigits = partnerPhoneText.replace(/\D/g, "").slice(-8);
   const categorySaveBlockedForPartnerPhone =
