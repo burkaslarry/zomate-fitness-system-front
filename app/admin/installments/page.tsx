@@ -371,8 +371,10 @@ export default function AdminInstallmentsPage() {
                             ? "已付款"
                             : period.pending_confirmation
                               ? "待 Admin 確認"
-                              : "未付款"}
+                              : period.partially_paid ? "部分付款" : "未付款"}
                         </span>
+                        {/* [F004][S008] Never label a confirmed partial receipt as zero payment. */}
+                        {period.partially_paid ? <p className="mt-1 text-xs text-ink/65">已收 {money(period.received_amount)} · 尚欠 {money(period.outstanding_amount)}</p> : null}
                         </td>
                         <td className="text-ink/60">{period.paid_at ? formatHktDateTime(period.paid_at) : "未記錄"}</td>
                         <td>{period.proof_receipt_id ? <button type="button" onClick={() => void downloadReceiptFile(period.proof_receipt_id!).catch(alertApiError)} className="min-h-11 text-primary underline">下載付款證明</button> : <span className="text-ink/50">未有文件</span>}</td>

@@ -340,6 +340,10 @@ export type CategoryEnrollmentRow = {
 
 /** [F004][S008] One due period inside a course or category installment plan. */
 export type InstallmentLedgerPeriod = {
+  /** [F004][S008] Confirmed partial receipts remain distinct from full period settlement. */
+  received_amount?: number | null;
+  outstanding_amount?: number | null;
+  partially_paid?: boolean;
   installment_no: number;
   amount: number | null;
   paid: boolean;
