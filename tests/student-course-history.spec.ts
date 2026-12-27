@@ -25,7 +25,7 @@ test("current and completed courses separate; lesson details stay scoped and rea
     } });
     if (path === "/api/admin/students/404/courses/51/lessons") {
       expect(request.headers().authorization).toBe("Bearer isolated-history");
-      return route.fulfill({ json: { lessons: [
+      return route.fulfill({ json: { unbooked_credits: 8, lessons: [
         { date: "2026-12-01", start_time: "10:00", end_time: "11:00", status: "已簽到", attended_at: "2026-12-01T10:01:00+08:00" },
         { date: "2026-12-08", start_time: "10:00", end_time: "11:00", status: "未簽到", attended_at: null },
       ] } });
@@ -35,6 +35,8 @@ test("current and completed courses separate; lesson details stay scoped and rea
   await page.goto("/admin/students/404");
   await page.getByRole("button", { name: "現有課程", exact: true }).click();
   await expect(page.getByRole("button", { name: "Current Yoga · 查看逐堂記錄" })).toBeVisible();
+  // [F004][S002] Persisted package identifiers remain visible independently of check-in PINs.
+  await expect(page.getByText("套餐編號 #51", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Completed Fitness/ })).toHaveCount(0);
   await page.getByText("課程帳面及分期管理", { exact: true }).click();
   await expect(page.getByText("Current paper course", { exact: true })).toBeVisible();
@@ -47,6 +49,7 @@ test("current and completed courses separate; lesson details stay scoped and rea
   await expect(history).toContainText("待排課：8 堂");
   await page.getByRole("button", { name: "過往課程記錄", exact: true }).click();
   await expect(page.getByRole("button", { name: /Completed Fitness/ })).toBeVisible();
+  await expect(page.getByText("套餐編號 #52", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Current Yoga/ })).toHaveCount(0);
   await expect(page.getByText("Completed paper course", { exact: true })).toBeVisible();
   await expect(page.getByText("Current paper course", { exact: true })).toHaveCount(0);
@@ -83,6 +86,7 @@ test("Master edits package counts and corrects the manual first-lesson date", as
   await page.goto("/admin/students/404");
   await page.getByRole("button", { name: "現有課程", exact: true }).click();
   await page.getByRole("button", { name: /Master course · 查看/ }).click();
+  await expect(page.getByText("套餐編號 #51", { exact: true })).toBeVisible();
   await page.getByLabel("課程總堂數", { exact: true }).fill("12");
   await page.getByLabel("課程已上堂數", { exact: true }).fill("2");
   await page.getByLabel("修改原因", { exact: true }).fill("Correct package");

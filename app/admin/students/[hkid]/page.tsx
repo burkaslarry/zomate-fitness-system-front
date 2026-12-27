@@ -1339,6 +1339,8 @@ export default function AdminStudentDetailPage() {
                             </span>
                           ) : null}
                         </div>
+                        {/* [F004][S002] Identify this student package by its persisted course record, never its PIN. */}
+                        <p className="mt-1 text-sm font-medium text-black">套餐編號 #{p.course_id}</p>
                         {expandedCourseId === p.course_id && <CourseLessonHistory studentId={data.profile.id}
                           courseId={p.course_id} total={Number(p.total_lessons) || 0} prior={p.legacy_prior_lessons ?? 0} onUpdated={reload} />}
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink/65">

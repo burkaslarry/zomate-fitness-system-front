@@ -1,5 +1,10 @@
 # Zomate Fitness Frontend
 
+`[F004][S002]` Master student-detail course cards show **套餐編號 #course_id** below
+the title, including historical/deleted cards. This is the existing enrollment
+record ID, not a check-in PIN; no identifier or payment data is changed.
+Master 學生套餐卡顯示固定課程記錄編號，方便識別同名套餐，與簽到 PIN 分開。
+
 `[F004][S002]` Payment cards show course-name and installment/full-payment chips. API merges explicitly linked course/plan mirrors, retaining distinct purchases. 付款卡顯示課堂及分期／全數付款標籤；同一課程分期鏡像去重，不合併真正不同報名。
 
 `[F004][S002]` Coach payment follow-up cards (mobile/desktop) display package-specific money to collect and a separate amount awaiting Admin approval. Unknown amounts are labelled, not shown as zero. 教練付款待跟進顯示該 package 尚待收款及待確認款項，缺金額明示未設定，避免重複收款。
