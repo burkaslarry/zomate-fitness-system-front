@@ -66,6 +66,7 @@ type PaymentRow = {
   course_title: string;
   payment_status: string;
   installment_status: string;
+  is_installment?: boolean;
   amount_to_collect?: number | null;
   amount_pending_confirmation?: number | null;
   next_installment_no?: number | null;
@@ -1453,6 +1454,14 @@ export default function CoachDashboardPage() {
     );
   }
 
+  /** [F004][S002] Keep course and payment mode explicit on every payment card. */
+  function paymentCourseTags(row: PaymentRow) {
+    return <div className="mt-2 flex flex-wrap gap-2 text-xs">
+      <span className="rounded-full border border-ink/15 bg-surface px-2.5 py-1 text-ink/80">{row.course_title}</span>
+      <span className="rounded-full bg-primary/15 px-2.5 py-1 font-medium text-ink">{row.is_installment ? "分期" : "全數付款"}</span>
+    </div>;
+  }
+
   const paymentsPanel = (
     <div className="space-y-4 md:hidden">
       <section className="rounded-xl border border-ink/10 bg-surface p-4 shadow-sm">
@@ -1488,7 +1497,7 @@ export default function CoachDashboardPage() {
               <article key={`unpaid-${paymentRowKey(row)}`} className="rounded-xl border border-amber-200 bg-amber-50/80 p-4 shadow-sm">
                 <div className="font-medium text-ink">{row.student_name}</div>
                 <div className="text-xs text-ink/50">{row.student_phone}</div>
-                <div className="mt-2 text-sm text-ink/80">{row.course_title}</div>
+                {paymentCourseTags(row)}
                 {paymentPackageProgress(row)}
                 <div className="mt-2 flex flex-wrap gap-2 text-xs">
                   <span className="rounded-full bg-amber-200 px-2 py-0.5 font-medium text-amber-950">Pending</span>
@@ -1513,7 +1522,7 @@ export default function CoachDashboardPage() {
               <article key={`paid-${paymentRowKey(row)}`} className="rounded-xl border border-ink/10 bg-surface p-4 shadow-sm">
                 <div className="font-medium text-ink">{row.student_name}</div>
                 <div className="text-xs text-ink/50">{row.student_phone}</div>
-                <div className="mt-2 text-sm text-ink/80">{row.course_title}</div>
+                {paymentCourseTags(row)}
                 {paymentPackageProgress(row)}
                 <div className="mt-2 flex flex-wrap gap-2 text-xs">
                   <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">Paid</span>
@@ -1587,7 +1596,7 @@ export default function CoachDashboardPage() {
                       <div className="font-medium text-ink">{row.student_name}</div>
                       <div className="text-xs text-ink/50">{row.student_phone}</div>
                     </td>
-                    <td className="px-2 py-2.5 text-ink/80">{row.course_title}{paymentPackageProgress(row)}</td>
+                    <td className="px-2 py-2.5 text-ink/80">{paymentCourseTags(row)}{paymentPackageProgress(row)}</td>
                     <td className="px-2 py-2.5">
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Pending</span>
                       {paymentCollectionBalance(row)}
@@ -1628,7 +1637,7 @@ export default function CoachDashboardPage() {
                       <div className="font-medium text-ink">{row.student_name}</div>
                       <div className="text-xs text-ink/50">{row.student_phone}</div>
                     </td>
-                    <td className="px-2 py-2.5 text-ink/80">{row.course_title}{paymentPackageProgress(row)}</td>
+                    <td className="px-2 py-2.5 text-ink/80">{paymentCourseTags(row)}{paymentPackageProgress(row)}</td>
                     <td className="px-2 py-2.5">
                       <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Paid</span>
                     </td>
@@ -1737,6 +1746,15 @@ export default function CoachDashboardPage() {
                   <div className="mt-0.5 text-xs text-ink/60">
                     餘 {formatLessonCredits((s.packages ?? []).reduce((sum, pkg) => sum + Math.max(0, pkg.remaining_lessons), 0))} 堂 · {(s.packages ?? []).filter(pkg => pkg.remaining_lessons > 0).length} 個 active package
                     {s.pending_schedule ? " · 待排程" : ""}
+                  </div>
+                  {/* [F004][S002] Show each purchased course and its payment mode on the student roster too. */}
+                  <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                    {(s.packages ?? []).map((pkg) => {
+                      // [F004][S002] Explicit course ids link merged legacy plans without matching names.
+                      const payment = payments.find((row) => row.student_id === s.student_id && row.course_id === pkg.enrollment_id);
+                      const installment = payment?.is_installment ?? ((pkg.installment_periods?.length ?? 0) > 1);
+                      return <span key={pkg.enrollment_id} className="rounded-full border border-ink/15 bg-surface px-2.5 py-1 text-ink/80">{pkg.course_title} · {installment ? "分期" : "全數付款"}</span>;
+                    })}
                   </div>
                   {(s.category_packages?.length ?? 0) > 0 ? (
                     <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-ink/55">

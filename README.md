@@ -1,5 +1,7 @@
 # Zomate Fitness Frontend
 
+`[F004][S002]` Payment cards show course-name and installment/full-payment chips. API merges explicitly linked course/plan mirrors, retaining distinct purchases. 付款卡顯示課堂及分期／全數付款標籤；同一課程分期鏡像去重，不合併真正不同報名。
+
 `[F004][S002]` Coach payment follow-up cards (mobile/desktop) display package-specific money to collect and a separate amount awaiting Admin approval. Unknown amounts are labelled, not shown as zero. 教練付款待跟進顯示該 package 尚待收款及待確認款項，缺金額明示未設定，避免重複收款。
 
 `[F002][S003][F011][S001]` Quick start: enter a category name containing `1:2` or 一對二 in Settings → Branches / Course categories. The API automatically saves its paired ratio. Staff/coach Reg Course and admin enrollment read that saved configuration and require the second registered student's phone/profile. Deploy the backend first.
