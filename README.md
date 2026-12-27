@@ -1,5 +1,7 @@
 # Zomate Fitness Frontend
 
+`[F004][S002]` Coach payment follow-up cards (mobile/desktop) display package-specific money to collect and a separate amount awaiting Admin approval. Unknown amounts are labelled, not shown as zero. 教練付款待跟進顯示該 package 尚待收款及待確認款項，缺金額明示未設定，避免重複收款。
+
 `[F002][S003][F011][S001]` Quick start: enter a category name containing `1:2` or 一對二 in Settings → Branches / Course categories. The API automatically saves its paired ratio. Staff/coach Reg Course and admin enrollment read that saved configuration and require the second registered student's phone/profile. Deploy the backend first.
 快速開始：設定 → 分店／課堂種類，輸入含 `1:2` 或「一對二」名稱，後端自動保存雙人比例，毋須另選比例。職員／教練報 Course 及管理員報名讀取已存設定，要求第二位已登記學生電話及資料；先部署後端。
 

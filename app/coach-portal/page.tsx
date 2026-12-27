@@ -66,6 +66,8 @@ type PaymentRow = {
   course_title: string;
   payment_status: string;
   installment_status: string;
+  amount_to_collect?: number | null;
+  amount_pending_confirmation?: number | null;
   next_installment_no?: number | null;
   next_reminder_lesson?: number | null;
   unpaid_installment_nos?: number[];
@@ -1436,6 +1438,21 @@ export default function CoachDashboardPage() {
     return null;
   }
 
+  /** [F004][S002] Show collection balance separately from evidence awaiting Admin approval. */
+  function paymentCollectionBalance(row: PaymentRow) {
+    const money = (value: number) => `HK$ ${value.toLocaleString("en-HK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return (
+      <div className="mt-2 space-y-1 text-sm">
+        <p className="font-semibold text-amber-950">尚待收款：{row.amount_to_collect == null ? "金額未設定" : money(row.amount_to_collect)}</p>
+        {row.amount_pending_confirmation == null ? (
+          (row.pending_installment_nos?.length ?? 0) > 0 && <p className="text-xs text-sky-900">待 Admin 確認：金額未設定</p>
+        ) : row.amount_pending_confirmation > 0 ? (
+          <p className="text-xs text-sky-900">待 Admin 確認：{money(row.amount_pending_confirmation)}（毋須重複收款）</p>
+        ) : null}
+      </div>
+    );
+  }
+
   const paymentsPanel = (
     <div className="space-y-4 md:hidden">
       <section className="rounded-xl border border-ink/10 bg-surface p-4 shadow-sm">
@@ -1477,6 +1494,7 @@ export default function CoachDashboardPage() {
                   <span className="rounded-full bg-amber-200 px-2 py-0.5 font-medium text-amber-950">Pending</span>
                   <span className="text-ink/70">{row.installment_status}</span>
                 </div>
+                {paymentCollectionBalance(row)}
                 {installmentUploadControl(row)}
               </article>
             ))}
@@ -1572,6 +1590,7 @@ export default function CoachDashboardPage() {
                     <td className="px-2 py-2.5 text-ink/80">{row.course_title}{paymentPackageProgress(row)}</td>
                     <td className="px-2 py-2.5">
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Pending</span>
+                      {paymentCollectionBalance(row)}
                     </td>
                     <td className="px-2 py-2.5 text-xs text-ink/70">{row.installment_status}</td>
                     <td className="px-2 py-2.5">{installmentUploadControl(row)}</td>
