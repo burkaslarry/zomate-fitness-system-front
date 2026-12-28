@@ -15,23 +15,12 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { alertApiError, api, formatApiError, getCheckinsWebSocketUrl } from "../../../lib/api";
+import { alertApiError, api, formatApiError } from "../../../lib/api";
 import { useDebouncedValue } from "../../../hooks/use-debounced-value";
 import { usePeriodicHealthPing } from "../../../hooks/use-periodic-health-ping";
 
 /** [F003][S001] Kiosk: wait for完整電話再搜尋，避免每按一粒鍵就打 API。 */
 const SEARCH_DEBOUNCE_MS = 450;
-
-type Ack = {
-  event: string;
-  student_name: string;
-  student_phone: string;
-  channel: string;
-  lesson_balance: number;
-  created_at: string;
-  course_title?: string | null;
-  branch_name?: string | null;
-};
 
 type SearchRow = {
   id: number;
@@ -89,7 +78,6 @@ export default function StudentCheckinPage() {
   const [selectedLesson, setSelectedLesson] = useState<TodayLesson | null>(null);
   const [pin, setPin] = useState("");
   const [status, setStatus] = useState("");
-  const [acks, setAcks] = useState<Ack[]>([]);
   const [lastBalance, setLastBalance] = useState<number | null>(null);
   const [lastBranch, setLastBranch] = useState<string | null>(null);
   const [showPhoneFallback, setShowPhoneFallback] = useState(false);
@@ -98,21 +86,7 @@ export default function StudentCheckinPage() {
   const [pinPadError, setPinPadError] = useState(false);
   const [installmentPrompt, setInstallmentPrompt] = useState("");
 
-  useEffect(() => {
-    const wsUrl = getCheckinsWebSocketUrl();
-    const ws = new WebSocket(wsUrl);
-    ws.onmessage = (event) => {
-      try {
-        const parsed = JSON.parse(event.data) as Ack;
-        if (parsed.event === "checkin_acknowledged") {
-          setAcks((prev) => [parsed, ...prev].slice(0, 10));
-        }
-      } catch {
-        /* ignore */
-      }
-    };
-    return () => ws.close();
-  }, []);
+  // [F003][S001] Public check-in shows only this page's submission result; never subscribe to other students' events.
 
   const runSearch = useCallback(async (q: string, opts?: { force?: boolean }) => {
     const t = q.trim();
@@ -556,21 +530,6 @@ export default function StudentCheckinPage() {
         </div>
       ) : null}
 
-      {acks.length > 0 && (
-        <div className="rounded-lg bg-white p-4 shadow [color-scheme:light] text-slate-900">
-          <h2 className="mb-2 text-sm font-semibold text-slate-900">即時回饋</h2>
-          <ul className="space-y-2 text-sm text-slate-700">
-            {acks.map((a, i) => (
-              <li key={`${a.created_at}-${i}`} className="border-b border-slate-100 pb-2">
-                {/* [F003][S001] Never show raw channel codes like qr_pin */}
-                ✅ {a.student_name} 簽到成功 · 餘 {a.lesson_balance} 堂
-                {a.course_title ? ` · ${a.course_title}` : ""}
-                {a.branch_name ? ` · ${a.branch_name}` : ""}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </main>
   );
 }

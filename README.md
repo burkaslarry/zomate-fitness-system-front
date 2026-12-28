@@ -1,5 +1,9 @@
 # Zomate Fitness Frontend
 
+`[F003][S001]` Public student check-in never subscribes to the global attendance stream;
+only the result of the current submission is displayed. 學生簽到頁移除跨學生即時回饋，
+只保留本次提交結果；後端舊 `/ws/checkins` 入口拒絕連線。
+
 `[F004][S002]` Master student-detail course cards show **套餐編號 #course_id** below
 the title, including historical/deleted cards. This is the existing enrollment
 record ID, not a check-in PIN; no identifier or payment data is changed.
