@@ -197,11 +197,11 @@ export default function AdminSettingsWhatsappPage() {
   const studentTemplates = templates.filter((t) => t.audience === "student");
   const coachTemplates = templates.filter((t) => t.audience === "coach");
 
-  /** [F005][S003] Keep student editors collapsed until staff explicitly opens them. */
-  function renderTemplateSection(label: string, rows: WaTemplate[], collapsed = false) {
+  /** [F005][S003] All template wording stays collapsed until staff explicitly opens its section. */
+  function renderTemplateSection(label: string, rows: WaTemplate[]) {
     if (rows.length === 0) return null;
     return (
-      <details open={collapsed ? undefined : true} className="rounded-xl border border-ink/10 bg-surface p-5 shadow-sm ring-1 ring-ink/[0.04]">
+      <details className="rounded-xl border border-ink/10 bg-surface p-5 shadow-sm ring-1 ring-ink/[0.04]">
         <summary className="cursor-pointer text-sm font-semibold uppercase tracking-wide text-ink/55">{label}（{rows.length}）</summary>
         <p className="mt-1 text-xs text-ink/50">可用變數：{PLACEHOLDER_HINT}</p>
         <div className="mt-4 grid gap-4">
@@ -319,7 +319,7 @@ export default function AdminSettingsWhatsappPage() {
           </dl>
         </section>
 
-        {renderTemplateSection("Template · 學生", studentTemplates, true)}
+        {renderTemplateSection("Template · 學生", studentTemplates)}
         {renderTemplateSection("Template · 教練", coachTemplates)}
 
         <section className="space-y-3">
@@ -340,12 +340,13 @@ export default function AdminSettingsWhatsappPage() {
           <div className="overflow-x-auto rounded-xl border border-ink/10 bg-surface shadow-sm ring-1 ring-ink/[0.04]">
             <table className="min-w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-ink/10 bg-canvas">
-                  <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink/55">時間</th>
-                  <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink/55">接收者</th>
-                  <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink/55">訊息</th>
-                  <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink/55">狀態</th>
-                  <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink/55">操作</th>
+                {/* [F005][S003] Dark table headings need explicit light text, not muted body utilities. */}
+                <tr className="border-b border-brand bg-brand text-white">
+                  <th className="bg-brand px-4 py-3 text-xs font-semibold uppercase tracking-wide text-white">時間</th>
+                  <th className="bg-brand px-4 py-3 text-xs font-semibold uppercase tracking-wide text-white">接收者</th>
+                  <th className="bg-brand px-4 py-3 text-xs font-semibold uppercase tracking-wide text-white">訊息</th>
+                  <th className="bg-brand px-4 py-3 text-xs font-semibold uppercase tracking-wide text-white">狀態</th>
+                  <th className="bg-brand px-4 py-3 text-xs font-semibold uppercase tracking-wide text-white">操作</th>
                 </tr>
               </thead>
               <tbody>

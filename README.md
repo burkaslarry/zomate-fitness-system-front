@@ -1,5 +1,9 @@
 # Zomate Fitness Frontend
 
+`[F005][S003]` WhatsApp settings: both student and coach template editors are collapsed
+by default; sent-message table headings use white text on the dark brand background.
+WhatsApp 設定：學生及教練範本文字預設收起，按開才顯示；已發送訊息表頭用深色底、白色字。
+
 `[F003][S001]` Public student check-in never subscribes to the global attendance stream;
 only the result of the current submission is displayed. 學生簽到頁移除跨學生即時回饋，
 只保留本次提交結果；後端舊 `/ws/checkins` 入口拒絕連線。
