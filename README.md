@@ -1,5 +1,9 @@
 # Zomate Fitness Frontend
 
+`[F004][S002]` Coach installment receipt uploads target the installment plan when a
+payment card also carries its linked course ID; ordinary course uploads keep their course ID.
+教練上載第二期等付款證明時，若卡片同時有課程及分期計劃 ID，只提交分期計劃，避免被後端拒絕。
+
 `[F005][S003]` WhatsApp settings: both student and coach template editors are collapsed
 by default; sent-message table headings use white text on the dark brand background.
 WhatsApp 設定：學生及教練範本文字預設收起，按開才顯示；已發送訊息表頭用深色底、白色字。

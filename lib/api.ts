@@ -1024,7 +1024,8 @@ export const api = {
     if (payload.amount) form.append("amount", payload.amount);
     if (payload.payment_method) form.append("payment_method", payload.payment_method);
     if (payload.note) form.append("note", payload.note);
-    if (payload.course_enrollment_id != null) {
+    // [F004][S002] Receipt ownership is exclusive: a linked installment plan takes precedence.
+    if (payload.course_enrollment_id != null && payload.installment_plan_id == null) {
       form.append("course_enrollment_id", String(payload.course_enrollment_id));
     }
     if (payload.installment_no != null) form.append("installment_no", String(payload.installment_no));

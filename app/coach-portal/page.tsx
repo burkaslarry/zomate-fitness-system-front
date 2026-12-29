@@ -990,7 +990,8 @@ export default function CoachDashboardPage() {
     try {
       await api.coachUploadStudentReceipt(row.student_id, {
         file,
-        course_enrollment_id: row.course_id ? row.course_id : undefined,
+        // [F004][S002] Linked category packages expose both IDs; target their installment plan only.
+        course_enrollment_id: row.installment_plan_id ? undefined : row.course_id || undefined,
         installment_plan_id: row.installment_plan_id ?? undefined,
         installment_no: installmentNo,
         full_payment: false,
