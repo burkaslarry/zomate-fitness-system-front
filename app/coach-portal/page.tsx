@@ -1,5 +1,7 @@
 "use client";
 
+import PaymentMethodRadio from "../../components/forms/payment-method-radio";
+
 /**
  * [F003][S001] / [F008][S005] / [F004][S002]
  * Feature: Coach Dashboard
@@ -228,6 +230,9 @@ export default function CoachDashboardPage() {
   const studentSheetRef = useRef<HTMLDivElement>(null);
   const studentTriggerRef = useRef<HTMLElement | null>(null);
   const [receiptUploadBusyKey, setReceiptUploadBusyKey] = useState<string | null>(null);
+  // [F004][S002] Each proof collects its own branch/method rather than inheriting a previous installment.
+  const [installmentUpload, setInstallmentUpload] = useState<{ row: PaymentRow; installmentNo: number } | null>(null);
+  const [paymentBranches, setPaymentBranches] = useState<Array<{ id: number; name: string }>>([]);
   const [bookingEnrollmentId, setBookingEnrollmentId] = useState<number | null>(null);
   const [bookingCategoryId, setBookingCategoryId] = useState<number | null>(null);
   // [F008][S006] Clear a draft when choosing a different student package.
@@ -981,7 +986,7 @@ export default function CoachDashboardPage() {
   }, [selectedStudentId, tab, cancelDialog]);
 
   /** [F004][S002] Coach uploads a specific installment receipt (第2／第3期…) from payments tab. */
-  async function uploadInstallmentReceipt(row: PaymentRow, installmentNo: number, file: File) {
+  async function uploadInstallmentReceipt(row: PaymentRow, installmentNo: number, file: File, branchId: number, paymentMethod: string) {
     if (!coach || installmentNo < 1) return;
     if (!row.course_id && !row.installment_plan_id) return;
     const key = `${paymentRowKey(row)}-${installmentNo}`;
@@ -990,6 +995,8 @@ export default function CoachDashboardPage() {
     try {
       await api.coachUploadStudentReceipt(row.student_id, {
         file,
+        branch_id: branchId,
+        payment_method: paymentMethod,
         // [F004][S002] Linked category packages expose both IDs; target their installment plan only.
         course_enrollment_id: row.installment_plan_id ? undefined : row.course_id || undefined,
         installment_plan_id: row.installment_plan_id ?? undefined,
@@ -998,6 +1005,7 @@ export default function CoachDashboardPage() {
         send_whatsapp: true,
         coach_id: coach.id
       });
+      setInstallmentUpload(null);
       await reloadAll(coach.id);
       setStatus(`已上載第${installmentNo}期付款記錄：${row.student_name}（待 Admin 確認）`);
     } catch (e) {
@@ -1406,23 +1414,22 @@ export default function CoachDashboardPage() {
           const key = `${paymentRowKey(row)}-${n}`;
           const busy = receiptUploadBusyKey === key;
           return (
-            <label
+            <button
+              type="button"
               key={key}
               className="inline-flex cursor-pointer items-center rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-black hover:bg-primary/20"
+              disabled={busy || receiptUploadBusyKey != null}
+              onClick={async () => {
+                // [F004][S002] Load valid branches before presenting the required payment form.
+                try {
+                  const branches = await api.publicBranches() as Array<{ id: number; name: string }>;
+                  setPaymentBranches(branches);
+                  setInstallmentUpload({ row, installmentNo: n });
+                } catch (error) { alertApiError(error); }
+              }}
             >
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,application/pdf"
-                className="sr-only"
-                disabled={busy || receiptUploadBusyKey != null}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (file) void uploadInstallmentReceipt(row, n, file);
-                }}
-              />
               {busy ? "上載中…" : `上載第 ${n} 期付款記錄`}
-            </label>
+            </button>
           );
         })}
       </div>
@@ -2136,6 +2143,24 @@ export default function CoachDashboardPage() {
 
   return (
     <>
+      {/* [F004][S002] Submit collection metadata with this specific installment proof. */}
+      {installmentUpload && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <form role="dialog" aria-modal="true" aria-label="分期付款資料" className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-auto rounded-xl bg-surface p-5" onSubmit={(event) => {
+            // [F004][S002] Native required controls plus server validation prevent incomplete payment evidence.
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            const file = form.get("file");
+            if (file instanceof File && file.size > 0) void uploadInstallmentReceipt(installmentUpload.row, installmentUpload.installmentNo, file, Number(form.get("branch_id")), String(form.get("payment_method")));
+          }}>
+            <h2 className="font-semibold">第 {installmentUpload.installmentNo} 期付款資料</h2>
+            <label className="block text-sm">付款分店<select name="branch_id" required defaultValue="" className="mt-1 block w-full rounded border p-2"><option value="" disabled>請選擇分店</option>{paymentBranches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
+            <PaymentMethodRadio />
+            <label className="block text-sm">付款記錄<input name="file" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf" className="mt-1 block w-full" /></label>
+            <div className="flex justify-end gap-3"><button type="button" disabled={receiptUploadBusyKey != null} onClick={() => setInstallmentUpload(null)}>取消</button><button type="submit" disabled={receiptUploadBusyKey != null} className="rounded bg-primary px-4 py-2">{receiptUploadBusyKey ? "上載中…" : "提交付款記錄"}</button></div>
+          </form>
+        </div>
+      )}
       {/* [F008][S005] Desktop schedule needs a full-width week; other coach tabs retain compact forms. */}
       <div className={`mx-auto px-3 py-4 md:px-4 ${tab === "schedule" ? "max-w-7xl" : "max-w-lg md:max-w-2xl"}`}>
         {tab === "payments" && paymentUrgent.length > 0 ? (

@@ -40,7 +40,7 @@ async function fixture(page: Page, records = [payment()], role = "ADMIN") {
         state.records = state.records.map(row => ({ ...row, status: "paid" }));
         state.attended += Number(body.deduct_lessons ?? 0);
         state.remaining -= Number(body.deduct_lessons ?? 0);
-        return route.fulfill({ json: { whatsapp: { pin_unlocked: "123456" } } });
+        return route.fulfill({ json: { whatsapp: { pin_unlocked: "123456", student: { wa_me_url: "https://wa.me/85290000001" }, coach: { wa_me_url: "https://wa.me/85290000002" } } } });
       }
       state.unexpected.push(`${request.method()} ${path}`);
       return route.fulfill({ status: 405, json: { detail: "Unexpected isolated fixture mutation" } });
@@ -74,6 +74,8 @@ for (const scenario of [
   /** [F004][S002] Viewing proof is read-only; deliberate confirmation sends one atomic deduction payload. */
   test(`receipt preview and confirmation: ${scenario.name}`, async ({ page }) => {
     const state = await fixture(page, [payment({ installment_plan_id: scenario.category ? 61 : undefined, installment_no: scenario.installment })]);
+    // [F004][S002] API links must not launch a new window after confirmation.
+    await page.addInitScript(() => { window.open = () => { document.documentElement.dataset.unexpectedPopup = "true"; return null; }; });
     const dialog = await openDetails(page);
     const image = dialog.getByRole("img", { name: "Payment QA 收據圖片" });
     await expect(image).toBeVisible();
@@ -86,6 +88,7 @@ for (const scenario of [
     await dialog.getByRole("button", { name: "Admin 確認付款", exact: true }).click();
     await expect(dialog.getByText(/付款已確認；已通知學生／教練/)).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Admin 確認付款", exact: true })).toHaveCount(0);
+    expect(await page.locator("html").getAttribute("data-unexpected-popup")).toBeNull();
     await expect(dialog.getByLabel("Package 已上堂數")).toHaveValue(String(2 + Number(scenario.deduction)));
     await expect(dialog.getByLabel("Package 剩餘堂數")).toHaveValue(String(10 - Number(scenario.deduction)));
     expect(state.writes).toEqual([{ method: "PATCH", path: scenario.category ? `/api/admin/installment-plans/61/payments/${scenario.installment}/confirm` : "/api/admin/courses/51/installment-paid",

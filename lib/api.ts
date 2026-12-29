@@ -1010,6 +1010,7 @@ export const api = {
       file: File;
       amount?: string;
       payment_method?: string;
+      branch_id?: number;
       note?: string;
       course_enrollment_id?: number;
       installment_no?: number;
@@ -1022,6 +1023,8 @@ export const api = {
     const form = new FormData();
     form.append("file", payload.file);
     if (payload.amount) form.append("amount", payload.amount);
+    // [F004][S002] Preserve the collection branch independently of the student's home branch.
+    if (payload.branch_id != null) form.append("branch_id", String(payload.branch_id));
     if (payload.payment_method) form.append("payment_method", payload.payment_method);
     if (payload.note) form.append("note", payload.note);
     // [F004][S002] Receipt ownership is exclusive: a linked installment plan takes precedence.

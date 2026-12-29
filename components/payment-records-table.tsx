@@ -425,7 +425,7 @@ export default function PaymentRecordsTable({
           studentWaUrl: whatsapp.student.wa_me_url,
           coachWaUrl: whatsapp.coach?.wa_me_url
         });
-        openWhatsAppLink(whatsapp.student.wa_me_url);
+        // [F004][S002] Confirmation stays in Admin; WhatsApp links remain manual actions only.
       }
       if (onPaymentConfirmed) await onPaymentConfirmed();
       else if (onReceiptUploaded) await onReceiptUploaded();

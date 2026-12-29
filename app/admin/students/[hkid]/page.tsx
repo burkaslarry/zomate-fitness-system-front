@@ -268,9 +268,8 @@ export default function AdminStudentDetailPage() {
       });
       const studentWa = res?.whatsapp?.student?.wa_me_url;
       const coachWa = res?.whatsapp?.coach?.wa_me_url;
-      if (studentWa) openWhatsAppLink(studentWa);
-      else if (coachWa) openWhatsAppLink(coachWa);
-      else setToast("已確認付款；如未開 WhatsApp，請到 WhatsApp 日誌核對是否已發送。");
+      // [F004][S002] Keep confirmation in Admin; background notification behavior is unchanged.
+      setToast("已確認付款；通知結果請到 WhatsApp 日誌核對。");
       if (studentWa && coachWa) {
         setReceiptUploadSuccess({
           isInstallment: true,
@@ -319,9 +318,8 @@ export default function AdminStudentDetailPage() {
       });
       const studentWa = res?.whatsapp?.student?.wa_me_url;
       const coachWa = res?.whatsapp?.coach?.wa_me_url;
-      if (studentWa) openWhatsAppLink(studentWa);
-      else if (coachWa) openWhatsAppLink(coachWa);
-      else setToast("已確認付款；如未開 WhatsApp，請到 WhatsApp 日誌核對是否已發送。");
+      // [F004][S002] Do not launch WhatsApp automatically after category payment confirmation.
+      setToast("已確認付款；通知結果請到 WhatsApp 日誌核對。");
       if (studentWa && coachWa) {
         setReceiptUploadSuccess({
           isInstallment: true,

@@ -427,3 +427,10 @@ authorization. Coaches and clerks ask Master to handle special cases.
 Master 於後台今日預約卡按「代簽到（Master）」確認；早上缺席、下午到場可於當日處理。
 教練／職員沒有代簽到權限，須通知 Master。
 Implementation: `app/admin/page.tsx`, `lib/api.ts`.
+
+## [F004][S002] Installment collection update / 分期收款更新
+
+Coach installment proof uploads collect a required branch and payment method per
+submission. Admin payment confirmation no longer opens WhatsApp automatically;
+manual links and existing server notification behavior remain unchanged.
+每期付款證明獨立輸入分店及付款方法；管理員確認後留在系統，不自動彈出 WhatsApp。
