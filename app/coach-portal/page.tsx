@@ -218,6 +218,9 @@ export default function CoachDashboardPage() {
   const [scheduling, setScheduling] = useState(false);
   const [status, setStatus] = useState("");
   const [students, setStudents] = useState<CoachStudentBriefDto[]>([]);
+  // [F008][S005] Unknown/loading/failed rosters must never look like an empty assignment.
+  const [studentsLoading, setStudentsLoading] = useState(true);
+  const [studentsError, setStudentsError] = useState("");
   const [studentSearch, setStudentSearch] = useState("");
   const [paymentSearch, setPaymentSearch] = useState("");
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
@@ -426,6 +429,20 @@ export default function CoachDashboardPage() {
     await reloadCalendarRange(coachId, selectedDay, calendarMode);
   }, [selectedDay, calendarMode, personalBlocksAsSessions, reloadCalendarRange]);
 
+  /** [F008][S005] Load the authorized roster independently of payment/calendar availability. */
+  const reloadStudents = useCallback(async (coachId: number) => {
+    setStudentsLoading(true);
+    setStudentsError("");
+    try {
+      const rows = await api.coachStudents(coachId) as CoachStudentBriefDto[];
+      setStudents(rows ?? []);
+    } catch (error) {
+      setStudentsError(formatApiError(error, { context: "general" }));
+    } finally {
+      setStudentsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     const session = getAuthSession();
     if (!session) return;
@@ -438,19 +455,18 @@ export default function CoachDashboardPage() {
         const me = (await api.coachMe()) as CoachMe;
         setCoach(me);
         setAuthOk(true);
-        // [F008][S005] Bootstrap the roster once; calendar effects own their requests.
-        const [pendingRows, paymentRows, studentRows] = await Promise.all([
-          api.coachPendingStudents(me.id), api.coachStudentPayments(me.id), api.coachStudents(me.id)
+        // [F008][S005] Publish each result as it arrives; unrelated failures cannot hide students.
+        await Promise.all([
+          reloadStudents(me.id),
+          api.coachPendingStudents(me.id).then(rows => setPending((rows ?? []) as PendingRow[])),
+          api.coachStudentPayments(me.id).then(rows => setPayments((rows ?? []) as PaymentRow[]))
         ]);
-        setPending((pendingRows ?? []) as PendingRow[]);
-        setPayments((paymentRows ?? []) as PaymentRow[]);
-        setStudents((studentRows ?? []) as CoachStudentBriefDto[]);
       } catch (e) {
         alertApiError(e);
         setStatus(String(e));
       }
     })();
-   }, []);
+   }, [reloadStudents]);
 
   useEffect(() => {
     if (!coach) return;
@@ -1682,7 +1698,7 @@ export default function CoachDashboardPage() {
           <div>
             <h2 className="text-xl font-semibold text-ink">我的學生</h2>
             {/* [F008][S005] Count the full assigned roster, independently of search and package filters. */}
-            <p aria-label="我的學生總數" className="mt-2 text-sm text-ink/65">總共 <strong className="text-xl tabular-nums text-ink">{students.length}</strong> 位學生</p>
+            <p aria-label="我的學生總數" className="mt-2 text-sm text-ink/65">{students.length === 0 && (studentsLoading || studentsError) ? "學生總數待載入" : <>總共 <strong className="text-xl tabular-nums text-ink">{students.length}</strong> 位學生</>}</p>
             <p className="mt-1 text-xs text-ink/55">查閱上堂記錄、代排時段，或替學員報 Course。</p>
           </div>
           <Link href="/coach-portal?tab=payments" className="min-h-11 rounded-lg border border-ink/15 px-3 py-3 text-sm font-semibold">付款紀錄／收據</Link>
@@ -1715,7 +1731,13 @@ export default function CoachDashboardPage() {
             : studentFilter === "low" ? packages.some((p) => p.remaining_lessons > 0 && p.remaining_lessons <= 3)
             : packages.length > 0 && packages.every((p) => p.remaining_lessons <= 0);
         }) ? <p className="py-4 text-sm text-ink/55">此分類暫無學生。</p> : null}
-        {students.length === 0 ? (
+        {/* [F008][S005] Explicit loading and retryable errors precede the confirmed empty state. */}
+        {studentsLoading ? <p role="status" className="mt-3 text-sm text-ink/65">正在載入學生名單，請稍候…</p> : null}
+        {studentsError ? <div role="alert" className="mt-3 text-sm text-red-700">
+          <p>學生名單未能載入：{studentsError}</p>
+          <button type="button" disabled={studentsLoading} onClick={() => { if (coach) void reloadStudents(coach.id); }} className="mt-2 min-h-11 rounded-lg border px-3 py-2 disabled:opacity-50">重試載入學生</button>
+        </div> : null}
+        {students.length === 0 && (studentsLoading || studentsError) ? null : students.length === 0 ? (
           <p className="mt-3 text-sm text-ink/50">暫無指派學員。</p>
         ) : filteredStudents.length === 0 ? (
           <p className="mt-3 text-sm text-ink/50">找不到符合「{studentSearch}」的學員。</p>

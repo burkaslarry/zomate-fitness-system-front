@@ -1,5 +1,7 @@
 # Zomate Fitness Frontend
 
+`[F008][S005]` Coach roster loads independently from payments/pending scheduling. Loading and retryable failures no longer appear as zero assigned students; only a successful empty response shows the empty state. 教練學生名單獨立載入，顯示載入中／失敗重試，只有成功回傳空名單才顯示沒有指派學生。Regression: `tests/coach-roster-loading.spec.ts`.
+
 `[F008][S005]` Phone month date taps now open the selected day's week/agenda in Schedule, keeping the + booking action available without visiting the read-only day page. 手機月曆撳日期直接留在 Schedule 顯示該日，保留「＋」新增安排，毋須先返回月曆。Regression: `tests/coach-month-date-booking.spec.ts`.
 
 `[F004][S002]` Coach installment receipt uploads target the installment plan when a
