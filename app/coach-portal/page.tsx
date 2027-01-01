@@ -1277,7 +1277,8 @@ export default function CoachDashboardPage() {
         {calendarError ? <div role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">課堂載入失敗，請檢查網絡後重試。<button type="button" className="ml-2 min-h-11 px-3 underline" onClick={() => setCalendarRetry((value) => value + 1)}>重新載入課堂</button></div> : null}
         <CoachScheduleCalendarNav
           mobileWeekAgenda
-          onMonthDayOpen={(day) => router.push(`/coach-portal/events/${day}`)}
+          // [F008][S005] Keep date selection beside the booking controls, not a read-only drill-down.
+          onMonthDayOpen={(day) => { handleCalendarDaySelect(day); setCalendarMode("week"); }}
           selectedDay={selectedDay}
           mode={calendarMode}
           rangeSessions={rangeSessions}
