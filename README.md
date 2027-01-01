@@ -1,5 +1,9 @@
 # Zomate Fitness Frontend
 
+`[F002][S001]` Course enrollment loads only the newest ten students and searches the full roster server-side (300ms debounce). Selected students remain as removable name chips across searches. 新增課程只載入最新十位學生，其餘以姓名／電話搜尋；已選學生以可移除 chips 保留。
+
+`[F008][S007]` Admin schedule defaults to week with previous/next week navigation; lesson and personal-event requests use only the selected week, calendar month, or day. Totals are labelled for that period, not misleading monthly totals. 管理員排程預設週，只讀取所選週／月／日，統計同步顯示該時段。Regression: `tests/admin-bounded-loading.spec.ts`.
+
 `[F008][S005]` Coach roster loads independently from payments/pending scheduling. Loading and retryable failures no longer appear as zero assigned students; only a successful empty response shows the empty state. 教練學生名單獨立載入，顯示載入中／失敗重試，只有成功回傳空名單才顯示沒有指派學生。Regression: `tests/coach-roster-loading.spec.ts`.
 
 `[F008][S005]` Phone month date taps now open the selected day's week/agenda in Schedule, keeping the + booking action available without visiting the read-only day page. 手機月曆撳日期直接留在 Schedule 顯示該日，保留「＋」新增安排，毋須先返回月曆。Regression: `tests/coach-month-date-booking.spec.ts`.

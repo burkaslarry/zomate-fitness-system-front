@@ -75,6 +75,10 @@ export default function AdminCourseSetPage() {
   const [coaches, setCoaches] = useState<CoachDto[]>([]);
   const [students, setStudents] = useState<MemberProfile[]>([]);
   const [studentFilter, setStudentFilter] = useState("");
+  const [studentLoading, setStudentLoading] = useState(true);
+  const [studentError, setStudentError] = useState("");
+  const [studentRetry, setStudentRetry] = useState(0);
+  const [selectedStudents, setSelectedStudents] = useState<Record<number, MemberProfile>>({});
   const [kindId, setKindId] = useState<number | "">("");
   const [branchId, setBranchId] = useState<number | "">("");
   const [coachId, setCoachId] = useState<number | "">("");
@@ -108,11 +112,10 @@ export default function AdminCourseSetPage() {
     void (async () => {
       setLoading(true);
       try {
-        const [k, b, c, s] = await Promise.all([
+        const [k, b, c] = await Promise.all([
           api.publicCourseCategories(),
           api.publicBranches(),
-          api.publicCoaches(),
-          api.listStudents({ limit: 200, offset: 0 })
+          api.publicCoaches()
         ]);
         if (cancelled) return;
         setKinds(Array.isArray(k) ? (k as CourseCategoryDto[]) : []);
@@ -121,13 +124,6 @@ export default function AdminCourseSetPage() {
         /** [F007][S002] Default student course branch → 尖沙咀分店 (TST). */
         setBranchId((prev) => (prev !== "" ? prev : preferDefaultBranchId(branchList)));
         setCoaches(Array.isArray(c) ? (c as CoachDto[]) : []);
-        const studentPayload = s as { items?: MemberProfile[] } | MemberProfile[];
-        const studentRows = Array.isArray(studentPayload)
-          ? studentPayload
-          : Array.isArray(studentPayload?.items)
-            ? studentPayload.items
-            : [];
-        setStudents(studentRows);
       } catch (e) {
         if (!cancelled) alertApiError(e);
       } finally {
@@ -149,11 +145,35 @@ export default function AdminCourseSetPage() {
     });
   }
 
-  const filteredStudents = useMemo(() => {
-    const q = studentFilter.trim().toLowerCase();
-    if (!q) return students;
-    return students.filter((s) => `${s.full_name} ${s.phone}`.toLowerCase().includes(q));
-  }, [studentFilter, students]);
+  /** [F002][S001] Search all students in SQL; ignore stale results and retain selections separately. */
+  useEffect(() => {
+    let cancelled = false;
+    setStudentLoading(true);
+    setStudentError("");
+    setStudents([]);
+    const timer = window.setTimeout(async () => {
+      try {
+        const payload = await api.listStudents({ limit: 10, offset: 0, q: studentFilter }) as { items?: MemberProfile[] };
+        if (!cancelled) setStudents(payload.items ?? []);
+      } catch {
+        if (!cancelled) setStudentError("未能載入學生，請重試。");
+      } finally {
+        if (!cancelled) setStudentLoading(false);
+      }
+    }, studentFilter.trim() ? 300 : 0);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [studentFilter, studentRetry]);
+
+  /** [F002][S001] Keep chip labels and submitted student IDs synchronized across searches. */
+  function selectStudent(student: MemberProfile, checked: boolean) {
+    setPicked(prev => ({ ...prev, [student.id]: checked }));
+    setSelectedStudents(prev => {
+      const next = { ...prev };
+      if (checked) next[student.id] = student;
+      else delete next[student.id];
+      return next;
+    });
+  }
 
   async function markSegmentPaid(studentId: number, installmentNo: number) {
     if (successCourseId == null) return;
@@ -226,6 +246,7 @@ export default function AdminCourseSetPage() {
       setSuccessEnrollments(enr);
       setSuccessOpen(true);
       setPicked({});
+      setSelectedStudents({});
     } catch (e) {
       alertApiError(e);
     } finally {
@@ -524,10 +545,23 @@ export default function AdminCourseSetPage() {
                 <input
                   value={studentFilter}
                   onChange={(e) => setStudentFilter(e.target.value)}
-                  placeholder="篩選姓名／電話…"
+                  aria-label="搜尋編入學員"
+                  placeholder="搜尋所有學生姓名／電話…"
                   className="max-w-xs flex-1 rounded-lg border border-ink/10 bg-canvas px-3 py-1.5 text-xs text-ink"
                 />
               </div>
+              {/* [F002][S001] Selected chips remain visible even outside the current ten search results. */}
+              <div aria-label="已選學生" className="flex flex-wrap gap-2">
+                {Object.values(selectedStudents).map(student => (
+                  <button key={student.id} type="button" aria-label={`移除 ${student.full_name}（${student.phone}）`}
+                    onClick={() => selectStudent(student, false)}
+                    className="min-h-11 rounded-full border border-ink/20 bg-primary/20 px-3 py-2 text-sm">
+                    <span aria-hidden>× </span>{student.full_name}
+                  </button>
+                ))}
+              </div>
+              <p role="status" className="text-xs text-ink/60">已選 {Object.keys(selectedStudents).length} 位 · {studentLoading ? "正在搜尋…" : studentFilter.trim() ? "最多顯示 10 位搜尋結果，請輸入更完整姓名／電話縮窄搜尋。" : "顯示最新加入 10 位學生；其他學生請用搜尋。"}</p>
+              {studentError ? <p role="alert" className="text-sm text-rose-700">{studentError} <button type="button" onClick={() => setStudentRetry(value => value + 1)}>重試</button></p> : null}
               <div className="max-h-56 overflow-auto rounded-lg border border-ink/10 bg-canvas">
                 <table className="w-full border-collapse text-left text-sm">
                   <colgroup>
@@ -543,18 +577,15 @@ export default function AdminCourseSetPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredStudents.map((s) => (
+                    {!studentLoading && !studentError && students.length === 0 ? <tr><td colSpan={3} className="p-3 text-ink/60">沒有符合條件的學生。</td></tr> : null}
+                    {students.map((s) => (
                       <tr key={s.id} className="border-b border-ink/[0.06]">
                         <td className="p-1 align-middle">
                           <input
-                            type="checkbox"
+                             type="checkbox"
+                             aria-label={`選取 ${s.full_name}（${s.phone}）`}
                             checked={Boolean(picked[s.id])}
-                            onChange={(e) =>
-                              setPicked((prev) => ({
-                                ...prev,
-                                [s.id]: e.target.checked
-                              }))
-                            }
+                             onChange={(e) => selectStudent(s, e.target.checked)}
                             className="ml-0.5 h-4 w-4 accent-primary"
                           />
                         </td>

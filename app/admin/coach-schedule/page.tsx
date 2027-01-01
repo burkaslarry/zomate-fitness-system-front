@@ -8,7 +8,8 @@
  *        multi-coach filter chips (一教練一色), overlapping lessons in lanes.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { monthRange as calendarMonthRange, weekRange } from "../../../lib/coach-schedule-dates";
 import Link from "next/link";
 import BackendShell from "../../../components/backend-shell";
 import CoachCategoryFilter from "../../../components/coach-category-filter";
@@ -24,26 +25,6 @@ import {
   type CoachSessionRow
 } from "../../../lib/coach-sessions";
 
-/** [F008][S007] Resolve the selected calendar month. */
-function monthOf(day: string): string {
-  return day.slice(0, 7);
-}
-
-/** [F008][S007] Load a month plus one week either side so 3-day/週 views cross months. */
-function monthRange(month: string): { from: string; to: string } {
-  const [y, m] = month.split("-").map(Number);
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const from = new Date(Date.UTC(y, m - 1, 1 - 7));
-  const to = new Date(Date.UTC(y, m - 1, last + 7));
-  return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
-}
-
-/** [F008][S007] Human-readable month label. */
-function monthLabel(month: string): string {
-  const [y, m] = month.split("-").map(Number);
-  return `${y} 年 ${m} 月`;
-}
-
 /** [F008][S007] Default to Hong Kong calendar date. */
 function todayKey(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Hong_Kong" }).format(new Date());
@@ -52,7 +33,7 @@ function todayKey(): string {
 /** [F008][S007] Unified staff calendar, shared filters and monthly lesson statistics. */
 export default function AdminCoachSchedulePage() {
   const [allowed, setAllowed] = useState<boolean | null>(null);
-  const [mode, setMode] = useState<CalendarMode>("month");
+  const [mode, setMode] = useState<CalendarMode>("week");
   const [selectedDay, setSelectedDay] = useState(todayKey);
   const [sessions, setSessions] = useState<CoachSessionRow[]>([]);
   const [coachOptions, setCoachOptions] = useState<{ id: number; full_name: string }[]>([]);
@@ -64,6 +45,7 @@ export default function AdminCoachSchedulePage() {
   const [kind, setKind] = useState("all");
   /** [F008][S007] Keep shared filters collapsed until explicitly requested. */
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const requestId = useRef(0);
 
   useEffect(() => {
     const session = getAuthSession();
@@ -75,12 +57,15 @@ export default function AdminCoachSchedulePage() {
     setAllowed(session.role === "ADMIN" || session.role === "CLERK");
   }, []);
 
-  const month = monthOf(selectedDay);
+  // [F008][S007] Bound SQL to the displayed period, including cross-month weeks.
+  const { from, to } = mode === "month" ? calendarMonthRange(selectedDay) : mode === "week" ? weekRange(selectedDay) : { from: selectedDay, to: selectedDay };
+  const periodLabel = mode === "month" ? "本月" : mode === "week" ? "本週" : "當日";
+  const periodTitle = from === to ? from : `${from} – ${to}`;
 
   const loadMonth = useCallback(async () => {
-    if (!month) return;
-    const { from, to } = monthRange(month);
+    const currentRequest = ++requestId.current;
     setLoading(true);
+    setSessions([]);
     try {
       // [F008][S007] Merge lessons and authorized coach events; latest category names use stable IDs.
       const [rows, blocks, coaches, categories] = await Promise.all([
@@ -89,6 +74,7 @@ export default function AdminCoachSchedulePage() {
         api.coaches(),
         api.publicCourseCategories()
       ]) as [CoachSessionRow[], (PersonalBlockDto & { coach_id: number })[], { id: number; full_name: string }[], { id: number; name: string }[]];
+      if (currentRequest !== requestId.current) return;
       const names = new Map(categories.map(c => [c.id, c.name]));
       setCoachOptions(coaches);
       const lessons = rows.map(row => ({
@@ -104,16 +90,18 @@ export default function AdminCoachSchedulePage() {
       setSessions([...lessons, ...events]);
       setStatus("");
     } catch (e) {
+      if (currentRequest !== requestId.current) return;
       alertApiError(e);
       setSessions([]);
       setStatus("無法載入教練課堂排程，請確認帳號權限或 API。");
     } finally {
-      setLoading(false);
+      if (currentRequest === requestId.current) setLoading(false);
     }
-  }, [month]);
+  }, [from, to]);
 
   useEffect(() => {
     if (allowed) void loadMonth();
+    return () => { requestId.current += 1; };
   }, [allowed, loadMonth]);
 
   // [F008][S007] One chip per coach; no selection = all coaches. Colour key prefers coach_id.
@@ -153,12 +141,12 @@ export default function AdminCoachSchedulePage() {
   );
 
   const dayCheckedIn = daySessions.filter((s) => s.attendance_status === "已簽到").length;
-  const monthCheckedIn = lessonSessions.filter((s) => s.session_date.startsWith(month) && s.attendance_status === "已簽到").length;
+  const monthCheckedIn = lessonSessions.filter((s) => s.attendance_status === "已簽到").length;
 
   const monthCoachSummary = useMemo(() => {
     const map = new Map<string, { total: number; checkedIn: number; confirmed: number }>();
     for (const s of visibleSessions) {
-      if (s.personal_block_id || !s.session_date.startsWith(month)) continue;
+      if (s.personal_block_id) continue;
       const coach = (s.coach_name || "未指派教練").trim();
       const row = map.get(coach) ?? { total: 0, checkedIn: 0, confirmed: 0 };
       row.total += 1;
@@ -169,7 +157,7 @@ export default function AdminCoachSchedulePage() {
     return Array.from(map.entries())
       .map(([coach, stats]) => ({ coach, ...stats }))
       .sort((a, b) => b.total - a.total || a.coach.localeCompare(b.coach));
-  }, [visibleSessions, month]);
+  }, [visibleSessions]);
 
   /** [F008][S007] Toggle coach selection without changing date or view. */
   function toggleCoach(name: string) {
@@ -196,7 +184,7 @@ export default function AdminCoachSchedulePage() {
           <div className="min-w-0">
             <h2 className="text-xl font-semibold text-ink sm:text-2xl">學生課堂與教練排程</h2>
             <p className="mt-1 text-sm text-ink/65">
-              同一日曆查看學生課堂、試堂及教練其他事項；月、日及排程共用篩選。
+              同一日曆查看學生課堂、試堂及教練其他事項；月、週、日及排程共用篩選，只載入所選時段。
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -214,24 +202,24 @@ export default function AdminCoachSchedulePage() {
             <p className="mt-1 text-[11px] text-ink/45">已簽到 {dayCheckedIn} 堂</p>
           </div>
           <div className="rounded-xl border border-ink/10 bg-surface p-3 shadow-sm sm:p-4">
-            <dt className="text-[11px] text-ink/55 sm:text-xs">每月（{month || "—"}）</dt>
+            <dt className="text-[11px] text-ink/55 sm:text-xs">{periodLabel}（{periodTitle}）</dt>
             <dd className="mt-1 text-[22px] font-semibold tabular-nums leading-none text-ink sm:text-[28px]">
-              {lessonSessions.filter((s) => s.session_date.startsWith(month)).length}
+              {lessonSessions.length}
             </dd>
             <p className="mt-1 text-[11px] text-ink/45">已簽到 {monthCheckedIn} 堂</p>
           </div>
           <div className="rounded-xl border border-ink/10 bg-surface p-3 shadow-sm sm:p-4">
-            <dt className="text-[11px] text-ink/55 sm:text-xs">本月教練</dt>
+            <dt className="text-[11px] text-ink/55 sm:text-xs">{periodLabel}教練</dt>
             <dd className="mt-1 text-[22px] font-semibold tabular-nums leading-none text-ink sm:text-[28px]">
               {monthCoachSummary.length}
             </dd>
           </div>
           <div className="rounded-xl border border-ink/10 bg-surface p-3 shadow-sm sm:p-4">
-            <dt className="text-[11px] text-ink/55 sm:text-xs">本月未簽到</dt>
+            <dt className="text-[11px] text-ink/55 sm:text-xs">{periodLabel}未簽到</dt>
             <dd className="mt-1 text-[22px] font-semibold tabular-nums leading-none text-ink sm:text-[28px]">
               {Math.max(
                 0,
-                lessonSessions.filter((s) => s.session_date.startsWith(month)).length - monthCheckedIn
+                lessonSessions.length - monthCheckedIn
               )}
             </dd>
           </div>
@@ -246,7 +234,7 @@ export default function AdminCoachSchedulePage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink/45">揀教練（可多選）</p>
             <p className="text-xs text-ink/45">
-              {loading ? "載入中…" : `${monthLabel(month)} · ${visibleSessions.length} 堂`}
+              {loading ? "載入中…" : `${periodTitle} · ${visibleSessions.length} 堂`}
             </p>
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -302,20 +290,20 @@ export default function AdminCoachSchedulePage() {
             onNavigate={setSelectedDay}
             showCoach
             compactMonth
-            viewOptions={[["month", "月"], ["day", "日"], ["agenda", "排程"]]}
+            viewOptions={[["month", "月"], ["week", "週"], ["day", "日"], ["agenda", "排程"]]}
           />
         </section>
 
         <section className="overflow-x-auto rounded-xl border border-ink/10 bg-surface shadow-sm">
           <div className="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2.5 sm:px-4">
-            <h3 className="text-sm font-semibold text-ink">本月教練統計</h3>
+            <h3 className="text-sm font-semibold text-ink">{periodLabel}教練統計</h3>
             <p className="text-[11px] text-ink/50">堂數 · 已簽到 · 時間已確認</p>
           </div>
           <table className="w-full text-left text-sm">
             <thead className="border-y border-ink/10 bg-canvas/80 text-xs text-ink/55">
               <tr>
                 <th className="px-3 py-2 font-semibold">教練</th>
-                <th className="px-3 py-2 text-right font-semibold">本月堂數</th>
+                <th className="px-3 py-2 text-right font-semibold">{periodLabel}堂數</th>
                 <th className="px-3 py-2 text-right font-semibold">已簽到</th>
                 <th className="px-3 py-2 text-right font-semibold">時間已確認</th>
               </tr>
@@ -324,7 +312,7 @@ export default function AdminCoachSchedulePage() {
               {monthCoachSummary.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="px-3 py-6 text-center text-ink/50">
-                    {loading ? "載入中…" : "本月沒有教練課堂。"}
+                    {loading ? "載入中…" : `${periodLabel}沒有教練課堂。`}
                   </td>
                 </tr>
               ) : (
