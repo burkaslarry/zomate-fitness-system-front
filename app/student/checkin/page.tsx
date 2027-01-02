@@ -28,6 +28,7 @@ type SearchRow = {
   phone: string;
   lesson_balance: number;
   has_shared_package?: boolean;
+  shared_primary_names?: string[];
 };
 
 /** [F003][S001] One enrolled session on the Hong Kong calendar day (public API; no PIN). */
@@ -340,7 +341,7 @@ export default function StudentCheckinPage() {
                   >
                     <span className="font-medium">{r.full_name}</span>
                     <span className="block text-xs opacity-80">
-                      {r.phone} · {r.has_shared_package ? "1:2 共用堂數，請以下方所選套餐為準" : `目前餘額 ${r.lesson_balance} 堂`}
+                      {r.phone} · {r.has_shared_package ? `1:2 共用堂數${r.shared_primary_names?.length ? `（${r.shared_primary_names.join("、")}）` : ""}，請以下方所選套餐為準` : `目前餘額 ${r.lesson_balance} 堂`}
                     </span>
                   </button>
                 </li>

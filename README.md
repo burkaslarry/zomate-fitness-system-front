@@ -1,5 +1,7 @@
 # Zomate Fitness Frontend
 
+`[F003][S001]` Partner search reads **1:2 共用堂數（主學生姓名），請以下方所選套餐為準**.
+
 `[F003][S001]` Check-in search labels linked partners as sharing package credit;
 today's course cards show the linked primary student's name and package-specific remaining lessons from the API.
 1:2 第二位搜尋結果提示共用堂數，課堂卡顯示主學生該套餐餘堂，不再以個人 0 堂誤導。
