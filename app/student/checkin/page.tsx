@@ -27,11 +27,15 @@ type SearchRow = {
   full_name: string;
   phone: string;
   lesson_balance: number;
+  has_shared_package?: boolean;
 };
 
 /** [F003][S001] One enrolled session on the Hong Kong calendar day (public API; no PIN). */
 type TodayLesson = {
   course_id: number;
+  remaining_lessons?: number;
+  shared_package?: boolean;
+  primary_student_name?: string | null;
   title: string;
   coach_name: string;
   branch_name?: string | null;
@@ -336,7 +340,7 @@ export default function StudentCheckinPage() {
                   >
                     <span className="font-medium">{r.full_name}</span>
                     <span className="block text-xs opacity-80">
-                      {r.phone} · 目前餘額 {r.lesson_balance} 堂
+                      {r.phone} · {r.has_shared_package ? "1:2 共用堂數，請以下方所選套餐為準" : `目前餘額 ${r.lesson_balance} 堂`}
                     </span>
                   </button>
                 </li>
@@ -387,6 +391,8 @@ export default function StudentCheckinPage() {
                           }}
                         >
                           <span className="font-medium text-slate-900">{lesson.title}</span>
+                          {/* [F003][S001] Show the selected package balance, including the primary student's shared credit. */}
+                          {lesson.remaining_lessons != null && <span className="block text-sm font-medium text-slate-900">{lesson.shared_package ? `1:2 共用餘堂（跟主學生${lesson.primary_student_name ? `：${lesson.primary_student_name}` : ""}）` : "套餐餘堂"}：{lesson.remaining_lessons} 堂</span>}
                           <span className="block text-xs text-slate-600">
                             {lesson.coach_name} · {formatLessonWindow(lesson.scheduled_start, lesson.scheduled_end)}
                           </span>

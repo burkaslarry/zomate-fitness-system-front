@@ -1,5 +1,9 @@
 # Zomate Fitness Frontend
 
+`[F003][S001]` Check-in search labels linked partners as sharing package credit;
+today's course cards show the linked primary student's name and package-specific remaining lessons from the API.
+1:2 第二位搜尋結果提示共用堂數，課堂卡顯示主學生該套餐餘堂，不再以個人 0 堂誤導。
+
 `[F002][S001]` Course enrollment loads only the newest ten students and searches the full roster server-side (300ms debounce). Selected students remain as removable name chips across searches. 新增課程只載入最新十位學生，其餘以姓名／電話搜尋；已選學生以可移除 chips 保留。
 
 `[F008][S007]` Admin schedule defaults to week with previous/next week navigation; lesson and personal-event requests use only the selected week, calendar month, or day. Totals are labelled for that period, not misleading monthly totals. 管理員排程預設週，只讀取所選週／月／日，統計同步顯示該時段。Regression: `tests/admin-bounded-loading.spec.ts`.
